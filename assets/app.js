@@ -568,7 +568,7 @@
   }
 
   /* ---------- Démarrage ---------- */
-  Promise.all([fetch('content/site.json').then(r => r.json()), fetch('content/catalogue.json').then(r => r.json())])
+  Promise.all([fetch('content/site.json', { cache: 'no-cache' }).then(r => r.json()), fetch('content/catalogue.json', { cache: 'no-cache' }).then(r => r.json())])
     .then(([s, c]) => {
       SITE = s; CAT = c;
       cart = cart.filter(l => byId(l.id));
