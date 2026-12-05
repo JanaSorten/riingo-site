@@ -203,14 +203,18 @@ app.post('/auth/lien', limit(5, 15 * 60 * 1000), wrap(async (req, res) => {
   const known = isAdmin(email) || (await q('select 1 from acces where email=$1', [email])).rowCount > 0;
   if (known) {
     const jeton = crypto.randomBytes(32).toString('base64url');
+    const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
     await q('delete from jetons where expire < now()');
-    await q(`insert into jetons(hash,email,expire) values($1,$2,now() + interval '20 minutes')`, [sha(jeton), email]);
+    await q(`delete from jetons where hash like 'code:' || $1 || ':%'`, [email]);
+    await q(`insert into jetons(hash,email,expire) values($1,$2,now() + interval '20 minutes'),($3,$2,now() + interval '20 minutes')`, [sha(jeton), email, 'code:' + email + ':' + sha(code)]);
     const link = `${FRONT_URL}/#compte?jeton=${jeton}`;
-    await sendMail(email, 'Votre lien de connexion à votre espace Riingo',
+    await sendMail(email, `Votre accès à votre espace Riingo — code ${code}`,
       mailFrame(`<p>Bonjour,</p><p>Voici votre lien pour accéder à votre espace Riingo. Il est valable 20 minutes et ne fonctionne qu'une fois.</p>
         <p style="margin:24px 0"><a href="${link}" style="background:#1D1B16;color:#FBEEBA;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:600">Accéder à mon espace</a></p>
+        <p>Vous pouvez aussi saisir ce code sur la page de connexion :</p>
+        <p style="font-size:28px;font-weight:700;letter-spacing:.3em;margin:8px 0 20px">${code}</p>
         <p style="font-size:13px;color:#6A6455">Si vous n'êtes pas à l'origine de cette demande, ignorez cet email.</p>`),
-      `Votre lien de connexion Riingo (valable 20 minutes) : ${link}`);
+      `Votre lien de connexion Riingo (valable 20 minutes) : ${link}\nOu saisissez ce code : ${code}`);
   }
   // Même réponse dans tous les cas : on ne révèle pas quelles adresses ont un compte.
   res.json({ ok: true });
@@ -222,6 +226,22 @@ app.post('/auth/verifier', limit(10, 15 * 60 * 1000), wrap(async (req, res) => {
   const r = await q('delete from jetons where hash=$1 and expire > now() returning email', [sha(jeton)]);
   if (!r.rowCount) return res.status(400).json({ erreur: 'Ce lien a expiré ou a déjà été utilisé. Demandez-en un nouveau.' });
   res.json({ session: makeSession(r.rows[0].email), email: r.rows[0].email });
+}));
+
+// 2 bis. Connexion par code à 6 chiffres
+const codeFails = new Map();
+app.post('/auth/code', limit(10, 15 * 60 * 1000), wrap(async (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const code = String(req.body.code || '').replace(/\D/g, '');
+  if ((codeFails.get(email) || 0) >= 5) {
+    await q(`delete from jetons where hash like 'code:' || $1 || ':%'`, [email]);
+    codeFails.delete(email);
+    return res.status(400).json({ erreur: 'Trop d\'essais. Demandez un nouveau code.' });
+  }
+  const r = await q(`delete from jetons where hash=$1 and expire > now() returning email`, ['code:' + email + ':' + sha(code)]);
+  if (!r.rowCount) { codeFails.set(email, (codeFails.get(email) || 0) + 1); return res.status(400).json({ erreur: 'Code incorrect ou expiré.' }); }
+  codeFails.delete(email);
+  res.json({ session: makeSession(email), email });
 }));
 
 // 3. Données de l'espace (client : le sien ; admin : tous)

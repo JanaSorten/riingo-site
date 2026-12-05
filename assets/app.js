@@ -350,7 +350,7 @@
 
 
   /* ---------- Mon compte (API Riingo sur Render) ---------- */
-  let session = null, compteData = null, compteErr = '', compteInfo = '', viewAs = null, compteLoading = false;
+  let loginEmail = '', session = null, compteData = null, compteErr = '', compteInfo = '', viewAs = null, compteLoading = false;
   try { session = localStorage.getItem('riingo-session'); } catch (e) {}
   const TYPES = [['panne', 'Signaler une panne'], ['ajout', 'Demander un appareil'], ['renouvellement', 'Préparer un renouvellement'], ['autre', 'Autre demande']];
   const TYPEL = Object.fromEntries(TYPES);
@@ -387,7 +387,12 @@
         ${compteErr ? `<p class="err-global">${esc(compteErr)}</p>` : ''}
         ${compteInfo ? `<p class="notice">${esc(compteInfo)}</p>` : ''}
         <button class="btn btn-primary" type="submit" id="loginBtn">Recevoir mon lien de connexion</button>
-      </form></div>`;
+      </form>
+      ${loginEmail ? `<form class="panel login" id="codeForm" novalidate style="margin-top:16px">
+        <p class="hint">Vous pouvez aussi saisir le code à 6 chiffres reçu par email.</p>
+        <div class="field"><label for="f-code">Code reçu par email</label><input id="f-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"></div>
+        <button class="btn btn-secondary" type="submit" id="codeBtn">Valider le code</button>
+      </form>` : ''}</div>`;
     }
     const D = compteData;
     if (D.admin && !viewAs) {
@@ -529,9 +534,16 @@
       if (e.target.id === 'loginForm') {
         e.preventDefault(); const em = document.getElementById('f-login').value.trim().toLowerCase();
         const btn = document.getElementById('loginBtn'); btn.disabled = true; btn.textContent = 'Envoi…';
-        try { await api('/auth/lien', { method: 'POST', body: JSON.stringify({ email: em }) }); compteErr = ''; compteInfo = `Si ${em} est associée à un compte Riingo, un lien de connexion vient de lui être envoyé. Pensez à vérifier vos courriers indésirables.`; }
+        try { await api('/auth/lien', { method: 'POST', body: JSON.stringify({ email: em }) }); compteErr = ''; loginEmail = em; compteInfo = `Si ${em} est associée à un compte Riingo, un lien de connexion vient de lui être envoyé. Pensez à vérifier vos courriers indésirables.`; }
         catch (err) { compteInfo = ''; compteErr = err.message; }
         route(); return;
+      }
+      if (e.target.id === 'codeForm') {
+        e.preventDefault(); const code = document.getElementById('f-code').value.trim();
+        const b = document.getElementById('codeBtn'); b.disabled = true; b.textContent = 'Vérification…';
+        try { const j = await api('/auth/code', { method: 'POST', body: JSON.stringify({ email: loginEmail, code }) }); setSession(j.session); compteInfo = ''; compteErr = ''; compteLoading = true; route(); await loadCompte(true); }
+        catch (err) { compteErr = err.message; }
+        compteLoading = false; route(); return;
       }
       if (e.target.id === 'areqForm') {
         e.preventDefault(); const msg = document.getElementById('a-msg').value.trim(); const er = document.getElementById('a-err');
