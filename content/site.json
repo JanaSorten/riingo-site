@@ -119,8 +119,7 @@
     }
   ],
   "compte": {
-    "actif": false,
-    "api": null,
-    "_note": "API Riingo sur Render. Mettre actif:true et api:URL du service une fois déployé."
+    "actif": true,
+    "api": "https://riingo-api.onrender.com"
   }
 }
