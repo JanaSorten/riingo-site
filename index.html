@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Riingo</title>
+<meta name="description" content="Riingo loue du matériel informatique aux entreprises : smartphones, ordinateurs, tablettes, écrans et accessoires, pour un loyer mensuel.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div class="demo" id="demoBanner" hidden>Version de prévisualisation · les demandes de devis ne sont pas encore transmises</div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#accueil" aria-label="Riingo, accueil"><span class="logo" aria-hidden="true"></span><span class="wordmark">RIINGO</span></a>
+    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mainNav">Menu</button>
+    <nav class="main" id="mainNav" aria-label="Navigation principale">
+      <a href="#catalogue">Catalogue</a>
+      <a href="#packs">Packs</a>
+      <a href="#fonctionnement">Comment ça marche</a>
+      <a href="#services">Services</a>
+      <a href="#faq">FAQ</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <a class="cart-btn" href="#devis">Mon devis <span class="count num" data-count>0</span></a>
+  </div>
+</header>
+
+<main id="app"><div class="wrap page-head"><p class="lead">Chargement…</p></div></main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="#accueil"><span class="logo" aria-hidden="true"></span><span class="wordmark">RIINGO</span></a>
+      <p class="hint mt16" style="max-width:34ch">Location de matériel informatique pour les entreprises, avec un loyer mensuel.</p>
+    </div>
+    <div><h4>Offre</h4><ul><li><a href="#catalogue">Catalogue</a></li><li><a href="#packs">Packs</a></li><li><a href="#services">Services</a></li><li><a href="#devis">Demander un devis</a></li></ul></div>
+    <div><h4>Riingo</h4><ul><li><a href="#fonctionnement">Comment ça marche</a></li><li><a href="#a-propos">À propos</a></li><li><a href="#faq">FAQ</a></li><li><a href="#contact">Contact</a></li></ul></div>
+    <div><h4>Légal</h4><ul><li><a href="#mentions-legales">Mentions légales</a></li><li><a href="#conditions">Conditions de location</a></li><li><a href="#donnees">Données personnelles</a></li></ul></div>
+    <div class="legal-line" id="legalLine">Riingo · SAS à capital variable</div>
+  </div>
+</footer>
+
+<div class="mbar"><a class="btn btn-secondary" href="#catalogue">Catalogue</a><a class="btn btn-primary" href="#devis">Mon devis (<span data-count>0</span>)</a></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/app.js"></script>
+</body>
+</html>

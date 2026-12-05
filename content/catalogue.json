@@ -1,0 +1,480 @@
+{
+  "_lisez_moi": "Catalogue centralisé. Pour afficher un loyer, remplacez null par un nombre (HT par mois, ex. 49.9). Tant que prix_mensuel_ht vaut null, le site affiche « Sur devis ». statut : « a_valider » ou « valide ».",
+  "categories": [
+    {
+      "id": "smartphone",
+      "nom": "Smartphones"
+    },
+    {
+      "id": "ordinateur",
+      "nom": "Ordinateurs"
+    },
+    {
+      "id": "tablette",
+      "nom": "Tablettes"
+    },
+    {
+      "id": "ecran",
+      "nom": "Écrans"
+    },
+    {
+      "id": "accessoire",
+      "nom": "Accessoires"
+    }
+  ],
+  "produits": [
+    {
+      "id": "iphone-17",
+      "nom": "iPhone 17",
+      "marque": "Apple",
+      "categorie": "smartphone",
+      "etat": "neuf",
+      "configuration": "256 Go",
+      "caracteristiques": [
+        {
+          "libelle": "Écran",
+          "valeur": "6,3 pouces"
+        },
+        {
+          "libelle": "Puce",
+          "valeur": "Apple A19"
+        },
+        {
+          "libelle": "Stockage",
+          "valeur": "256 Go"
+        },
+        {
+          "libelle": "Système",
+          "valeur": "iOS"
+        }
+      ],
+      "usage": "Smartphone pro haut de gamme, photo et visio",
+      "prix_mensuel_ht": 44.9,
+      "image": null,
+      "icone": "phone",
+      "statut": "valide"
+    },
+    {
+      "id": "iphone-17e",
+      "nom": "iPhone 17e",
+      "marque": "Apple",
+      "categorie": "smartphone",
+      "etat": "neuf",
+      "configuration": "256 Go",
+      "caracteristiques": [
+        {
+          "libelle": "Écran",
+          "valeur": "6,1 pouces"
+        },
+        {
+          "libelle": "Puce",
+          "valeur": "Apple A19"
+        },
+        {
+          "libelle": "Stockage",
+          "valeur": "256 Go"
+        },
+        {
+          "libelle": "Système",
+          "valeur": "iOS"
+        }
+      ],
+      "usage": "Ligne pro récente, au meilleur rapport prix et durée de vie",
+      "prix_mensuel_ht": null,
+      "image": null,
+      "icone": "phone",
+      "statut": "a_valider"
+    },
+    {
+      "id": "iphone-16-reconditionne",
+      "nom": "iPhone 16",
+      "marque": "Apple",
+      "categorie": "smartphone",
+      "etat": "reconditionne",
+      "configuration": "128 Go",
+      "caracteristiques": [
+        {
+          "libelle": "Écran",
+          "valeur": "6,1 pouces"
+        },
+        {
+          "libelle": "Puce",
+          "valeur": "Apple A18"
+        },
+        {
+          "libelle": "Stockage",
+          "valeur": "128 Go"
+        },
+        {
+          "libelle": "Système",
+          "valeur": "iOS"
+        }
+      ],
+      "usage": "iPhone récent à loyer réduit, appareil contrôlé et remis en état",
+      "prix_mensuel_ht": null,
+      "image": null,
+      "icone": "phone",
+      "statut": "a_valider"
+    },
+    {
+      "id": "galaxy-a57",
+      "nom": "Galaxy A57 5G",
+      "marque": "Samsung",
+      "categorie": "smartphone",
+      "etat": "neuf",
+      "configuration": "256 Go",
+      "caracteristiques": [
+        {
+          "libelle": "Réseau",
+          "valeur": "5G"
+        },
+        {
+          "libelle": "Stockage",
+          "valeur": "256 Go"
+        },
+        {
+          "libelle": "Système",
+          "valeur": "Android"
+        }
+      ],
+      "usage": "Alternative Android pour les équipes qui n'utilisent pas iOS",
+      "prix_mensuel_ht": null,
+      "image": null,
+      "icone": "phone",
+      "statut": "a_valider"
+    },
+    {
+      "id": "macbook-air-13-m5",
+      "nom": "MacBook Air 13 pouces M5",
+      "marque": "Apple",
+      "categorie": "ordinateur",
+      "etat": "neuf",
+      "configuration": "512 Go",
+      "caracteristiques": [
+        {
+          "libelle": "Puce",
+          "valeur": "Apple M5"
+        },
+        {
+          "libelle": "Écran",
+          "valeur": "13 pouces"
+        },
+        {
+          "libelle": "Stockage",
+          "valeur": "512 Go"
+        },
+        {
+          "libelle": "Mémoire",
+          "valeur": "À préciser au devis"
+        },
+        {
+          "libelle": "Système",
+          "valeur": "macOS"
+        }
+      ],
+      "usage": "Bureautique, visio et déplacements",
+      "prix_mensuel_ht": null,
+      "image": null,
+      "icone": "laptop",
+      "statut": "a_valider"
+    },
+    {
+      "id": "thinkpad-e14-gen7",
+      "nom": "ThinkPad E14 Gen 7",
+      "marque": "Lenovo",
+      "categorie": "ordinateur",
+      "etat": "neuf",
+      "configuration": "Intel Core Ultra 5, 16 Go, 512 Go",
+      "caracteristiques": [
+        {
+          "libelle": "Processeur",
+          "valeur": "Intel Core Ultra 5"
+        },
+        {
+          "libelle": "Écran",
+          "valeur": "14 pouces"
+        },
+        {
+          "libelle": "Mémoire",
+          "valeur": "16 Go"
+        },
+        {
+          "libelle": "Stockage",
+          "valeur": "512 Go"
+        },
+        {
+          "libelle": "Système",
+          "valeur": "Windows 11 Pro"
+        }
+      ],
+      "usage": "PC bureautique pour les équipes sous Windows",
+      "prix_mensuel_ht": null,
+      "image": null,
+      "icone": "laptop",
+      "statut": "a_valider"
+    },
+    {
+      "id": "macbook-pro-14-m5-pro",
+      "nom": "MacBook Pro 14 pouces M5 Pro",
+      "marque": "Apple",
+      "categorie": "ordinateur",
+      "etat": "neuf",
+      "configuration": "1 To",
+      "caracteristiques": [
+        {
+          "libelle": "Puce",
+          "valeur": "Apple M5 Pro"
+        },
+        {
+          "libelle": "Écran",
+          "valeur": "14 pouces"
+        },
+        {
+          "libelle": "Stockage",
+          "valeur": "1 To"
+        },
+        {
+          "libelle": "Mémoire",
+          "valeur": "À préciser au devis"
+        },
+        {
+          "libelle": "Système",
+          "valeur": "macOS"
+        }
+      ],
+      "usage": "Création, développement, calcul et modélisation",
+      "prix_mensuel_ht": null,
+      "image": null,
+      "icone": "laptop",
+      "statut": "a_valider"
+    },
+    {
+      "id": "ipad-11",
+      "nom": "iPad 11 pouces",
+      "marque": "Apple",
+      "categorie": "tablette",
+      "etat": "neuf",
+      "configuration": "128 Go, Wi-Fi",
+      "caracteristiques": [
+        {
+          "libelle": "Écran",
+          "valeur": "11 pouces"
+        },
+        {
+          "libelle": "Stockage",
+          "valeur": "128 Go"
+        },
+        {
+          "libelle": "Connexion",
+          "valeur": "Wi-Fi"
+        },
+        {
+          "libelle": "Système",
+          "valeur": "iPadOS"
+        }
+      ],
+      "usage": "Terrain, présentation client, signature et consultation de plans",
+      "prix_mensuel_ht": null,
+      "image": null,
+      "icone": "tablet",
+      "statut": "a_valider"
+    },
+    {
+      "id": "dell-p2425h",
+      "nom": "Écran Dell P2425H",
+      "marque": "Dell",
+      "categorie": "ecran",
+      "etat": "neuf",
+      "configuration": "24 pouces, Full HD",
+      "caracteristiques": [
+        {
+          "libelle": "Taille",
+          "valeur": "24 pouces"
+        },
+        {
+          "libelle": "Définition",
+          "valeur": "Full HD"
+        }
+      ],
+      "usage": "Second écran de bureau",
+      "prix_mensuel_ht": null,
+      "image": null,
+      "icone": "screen",
+      "statut": "a_valider"
+    },
+    {
+      "id": "dell-p2725h",
+      "nom": "Écran Dell P2725H",
+      "marque": "Dell",
+      "categorie": "ecran",
+      "etat": "neuf",
+      "configuration": "27 pouces, Full HD",
+      "caracteristiques": [
+        {
+          "libelle": "Taille",
+          "valeur": "27 pouces"
+        },
+        {
+          "libelle": "Définition",
+          "valeur": "Full HD"
+        }
+      ],
+      "usage": "Grand écran pour poste fixe",
+      "prix_mensuel_ht": null,
+      "image": null,
+      "icone": "screen",
+      "statut": "a_valider"
+    },
+    {
+      "id": "dell-ud22",
+      "nom": "Station d'accueil Dell UD22",
+      "marque": "Dell",
+      "categorie": "accessoire",
+      "etat": "neuf",
+      "configuration": "USB-C",
+      "caracteristiques": [
+        {
+          "libelle": "Connexion",
+          "valeur": "USB-C"
+        },
+        {
+          "libelle": "Compatibilité",
+          "valeur": "Mac et PC"
+        }
+      ],
+      "usage": "Brancher écran, clavier et réseau en un seul câble",
+      "prix_mensuel_ht": null,
+      "image": null,
+      "icone": "dock",
+      "statut": "a_valider"
+    },
+    {
+      "id": "logitech-mx-keys-s-combo",
+      "nom": "Logitech MX Keys S Combo",
+      "marque": "Logitech",
+      "categorie": "accessoire",
+      "etat": "neuf",
+      "configuration": "Clavier et souris sans fil",
+      "caracteristiques": [
+        {
+          "libelle": "Contenu",
+          "valeur": "Clavier MX Keys S + souris MX Master 3S"
+        },
+        {
+          "libelle": "Compatibilité",
+          "valeur": "Mac et PC"
+        }
+      ],
+      "usage": "Ensemble clavier et souris pour poste de bureau",
+      "prix_mensuel_ht": null,
+      "image": null,
+      "icone": "keyboard",
+      "statut": "a_valider"
+    },
+    {
+      "id": "jabra-evolve2-55",
+      "nom": "Casque Jabra Evolve2 55",
+      "marque": "Jabra",
+      "categorie": "accessoire",
+      "etat": "neuf",
+      "configuration": "Sans fil",
+      "caracteristiques": [
+        {
+          "libelle": "Type",
+          "valeur": "Casque sans fil"
+        },
+        {
+          "libelle": "Usage",
+          "valeur": "Visio et appels"
+        }
+      ],
+      "usage": "Casque pour la visio et les appels",
+      "prix_mensuel_ht": null,
+      "image": null,
+      "icone": "headset",
+      "statut": "a_valider"
+    }
+  ],
+  "packs": [
+    {
+      "id": "nomade",
+      "nom": "Poste nomade",
+      "pour": "Commerciaux, consultants, conducteurs de travaux",
+      "contenu": [
+        {
+          "produit": "macbook-air-13-m5",
+          "quantite": 1
+        },
+        {
+          "produit": "iphone-17e",
+          "quantite": 1
+        },
+        {
+          "produit": "jabra-evolve2-55",
+          "quantite": 1
+        }
+      ],
+      "mis_en_avant": true
+    },
+    {
+      "id": "bureau-pc",
+      "nom": "Poste de bureau Windows",
+      "pour": "Comptabilité, administratif, accueil",
+      "contenu": [
+        {
+          "produit": "thinkpad-e14-gen7",
+          "quantite": 1
+        },
+        {
+          "produit": "dell-p2725h",
+          "quantite": 1
+        },
+        {
+          "produit": "dell-ud22",
+          "quantite": 1
+        },
+        {
+          "produit": "logitech-mx-keys-s-combo",
+          "quantite": 1
+        }
+      ],
+      "mis_en_avant": false
+    },
+    {
+      "id": "terrain",
+      "nom": "Kit terrain",
+      "pour": "Équipes sur chantier ou en intervention",
+      "contenu": [
+        {
+          "produit": "galaxy-a57",
+          "quantite": 1
+        },
+        {
+          "produit": "ipad-11",
+          "quantite": 1
+        }
+      ],
+      "mis_en_avant": false
+    },
+    {
+      "id": "createur",
+      "nom": "Poste création",
+      "pour": "Agences, bureaux d'études, développeurs",
+      "contenu": [
+        {
+          "produit": "macbook-pro-14-m5-pro",
+          "quantite": 1
+        },
+        {
+          "produit": "dell-p2725h",
+          "quantite": 1
+        },
+        {
+          "produit": "dell-ud22",
+          "quantite": 1
+        }
+      ],
+      "mis_en_avant": false
+    }
+  ]
+}

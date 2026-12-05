@@ -1,0 +1,557 @@
+/* Riingo — site vitrine orienté devis.
+   Les contenus (textes, produits, prix) sont dans /content/*.json : ce fichier ne contient que l'affichage. */
+(function () {
+  'use strict';
+
+  let SITE = null, CAT = null;
+  const app = document.getElementById('app');
+
+  /* ---------- Utilitaires ---------- */
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  const hasPrice = p => typeof p.prix_mensuel_ht === 'number';
+  const byId = id => CAT.produits.find(p => p.id === id);
+  const catName = id => (CAT.categories.find(c => c.id === id) || {}).nom || id;
+  const fullName = p => p.nom.indexOf(p.marque) >= 0 ? p.nom : p.marque + ' ' + p.nom;
+  const ETAT = { neuf: 'Neuf', reconditionne: 'Reconditionné' };
+  const fill = v => v == null || v === '' ? '<span class="tbd">À compléter</span>' : esc(v);
+  const duree = () => SITE.conditions.duree_reference_mois;
+
+  const ICON = {
+    laptop: '<svg viewBox="0 0 200 130" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"><rect x="38" y="14" width="124" height="82" rx="8" fill="var(--surface)"/><rect x="48" y="24" width="104" height="62" rx="3" fill="currentColor" fill-opacity=".08" stroke-width="3"/><path d="M14 104h172l-10 14H24z" fill="var(--surface)"/><path d="M84 104h32" stroke-width="4"/></svg>',
+    phone: '<svg viewBox="0 0 120 170" fill="none" stroke="currentColor" stroke-width="5"><rect x="28" y="8" width="64" height="154" rx="14" fill="var(--surface)"/><rect x="36" y="24" width="48" height="118" rx="4" fill="currentColor" fill-opacity=".08" stroke-width="3"/><path d="M52 15h16" stroke-linecap="round"/></svg>',
+    tablet: '<svg viewBox="0 0 180 150" fill="none" stroke="currentColor" stroke-width="5"><rect x="22" y="10" width="136" height="130" rx="12" fill="var(--surface)"/><rect x="34" y="22" width="112" height="100" rx="3" fill="currentColor" fill-opacity=".08" stroke-width="3"/><circle cx="90" cy="131" r="4"/></svg>',
+    screen: '<svg viewBox="0 0 200 150" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"><rect x="16" y="12" width="168" height="100" rx="8" fill="var(--surface)"/><rect x="26" y="22" width="148" height="80" rx="3" fill="currentColor" fill-opacity=".08" stroke-width="3"/><path d="M92 112v18M64 136h72" stroke-linecap="round"/></svg>',
+    dock: '<svg viewBox="0 0 200 120" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"><rect x="30" y="40" width="140" height="50" rx="12" fill="var(--surface)"/><path d="M52 65h14M78 65h14M104 65h10M126 65h10" stroke-linecap="round"/><path d="M100 40V18" stroke-linecap="round"/></svg>',
+    keyboard: '<svg viewBox="0 0 220 120" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"><rect x="10" y="30" width="150" height="62" rx="8" fill="var(--surface)"/><path d="M26 50h8M44 50h8M62 50h8M80 50h8M98 50h8M116 50h8M134 50h8M40 72h90" stroke-linecap="round"/><rect x="176" y="34" width="34" height="54" rx="17" fill="var(--surface)"/><path d="M193 40v14" stroke-linecap="round"/></svg>',
+    headset: '<svg viewBox="0 0 160 150" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M30 90V74a50 50 0 0 1 100 0v16"/><rect x="20" y="84" width="26" height="44" rx="10" fill="var(--surface)"/><rect x="114" y="84" width="26" height="44" rx="10" fill="var(--surface)"/><path d="M127 128c0 10-14 14-36 14"/></svg>',
+    cash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>',
+    wrench: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.5 2.5-2.5-.5-.5-2.5z"/></svg>',
+    swap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>',
+    list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+  };
+  const visual = (p, cls) => p.image
+    ? `<img src="${esc(p.image)}" alt="${esc(fullName(p))}" loading="lazy">`
+    : `${ICON[p.icone] || ICON.laptop}<span class="ph-note">Visuel à venir</span>`;
+
+  /* ---------- Panier de devis ---------- */
+  let cart = [];
+  try { cart = JSON.parse(localStorage.getItem('riingo-devis') || '[]') || []; } catch (e) { cart = []; }
+  const save = () => { try { localStorage.setItem('riingo-devis', JSON.stringify(cart)); } catch (e) {} updateCount(); };
+  function addToCart(id, q) {
+    q = q || 1;
+    const l = cart.find(c => c.id === id);
+    if (l) l.q += q; else cart.push({ id, q, config: '' });
+    save();
+  }
+  const cartQty = () => cart.reduce((s, c) => s + c.q, 0);
+  const cartPriced = () => cart.length && cart.every(c => byId(c.id) && hasPrice(byId(c.id)));
+  const cartTotal = () => cart.reduce((s, c) => s + (byId(c.id).prix_mensuel_ht || 0) * c.q, 0);
+  function updateCount() { document.querySelectorAll('[data-count]').forEach(e => e.textContent = cartQty()); }
+
+  let toastT;
+  function toast(html) {
+    const t = document.getElementById('toast');
+    t.innerHTML = html; t.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200);
+  }
+
+  /* ---------- Fragments ---------- */
+  function priceHTML(p, big) {
+    if (!hasPrice(p)) return `<div class="price"><span class="amt ${big ? 'amt-lg' : ''}">Sur devis</span></div><div class="price-sub">Loyer mensuel HT indiqué dans votre devis</div>`;
+    const v = p.prix_mensuel_ht;
+    return `<div class="price"><span class="amt num ${big ? 'amt-lg' : ''}">${fmt(v).replace(' €', '')}</span><span class="unit">€ HT/mois</span></div><div class="price-sub num">soit ${fmt(v * 1.2)} TTC · ${duree()} mois</div>`;
+  }
+  const etatBadge = p => `<span class="badge ${p.etat === 'reconditionne' ? 'refurb' : ''}">${ETAT[p.etat]}</span>`;
+  function cardHTML(p) {
+    return `<article class="card">
+      <a class="vis" href="#produit-${p.id}" aria-label="Voir ${esc(p.nom)}">${visual(p)}${etatBadge(p)}</a>
+      <div class="body">
+        <p class="brandline">${esc(p.marque)}</p>
+        <h3>${esc(p.nom)}</h3>
+        <p class="use">${esc(p.configuration)} · ${esc(p.usage)}</p>
+        ${priceHTML(p)}
+        <div class="actions"><button class="btn btn-primary btn-sm" data-add="${p.id}">Ajouter au devis</button><a class="btn-link" href="#produit-${p.id}">Voir la fiche</a></div>
+      </div></article>`;
+  }
+  function packHTML(k) {
+    const items = k.contenu.map(x => [byId(x.produit), x.quantite]).filter(([p]) => p);
+    const priced = items.every(([p]) => hasPrice(p));
+    const tot = items.reduce((s, [p, q]) => s + (p.prix_mensuel_ht || 0) * q, 0);
+    return `<article class="pack ${k.mis_en_avant ? 'feat' : ''}">
+      <div><p class="eyebrow">${k.mis_en_avant ? 'Le plus demandé' : 'Pack'}</p><h3 class="mt8" style="font-size:1.4rem">${esc(k.nom)}</h3><p class="who mt8">${esc(k.pour)}</p></div>
+      <ul>${items.map(([p, q]) => `<li><span>${q > 1 ? q + ' × ' : ''}${esc(fullName(p))}</span><span class="hint">${ETAT[p.etat]}</span></li>`).join('')}</ul>
+      <div class="foot"><div>${priced ? priceHTML({ prix_mensuel_ht: tot }) : '<div class="price"><span class="amt">Sur devis</span></div>'}</div><button class="btn btn-primary btn-sm" data-pack="${k.id}">Ajouter ce pack</button></div>
+    </article>`;
+  }
+  const head = (eyebrow, title, lead) => `<div class="wrap page-head"><p class="eyebrow">${eyebrow}</p><h1 class="mt8 h1-page">${title}</h1>${lead ? `<p class="lead">${lead}</p>` : ''}</div>`;
+  const bandHTML = (t, s) => `<section class="block"><div class="wrap"><div class="band"><div><h2>${t || 'Parlons de votre équipement'}</h2><p>${s || 'Composez votre sélection et recevez une proposition adaptée à votre entreprise.'}</p></div><div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn btn-primary" href="#devis">Demander un devis</a><a class="btn btn-secondary on-dark" href="#catalogue">Voir le catalogue</a></div></div></div></section>`;
+  const emailHTML = () => `<span class="copyline"><span class="sel">${esc(SITE.entreprise.email)}</span><button class="btn-link" data-copy="${esc(SITE.entreprise.email)}">Copier</button></span>`;
+  const refsHTML = () => `<div class="refs" aria-label="Références clients">${SITE.references.map(r => r.logo ? `<img src="${esc(r.logo)}" alt="${esc(r.nom)}">` : `<span>${esc(r.nom)}</span>`).join('')}</div>`;
+
+  const atoutsHTML = () => `<div class="inc">
+    <div><span class="ico">${ICON.cash}</span><b>Un loyer mensuel</b><p>Vous louez le matériel au lieu de l'acheter. Le loyer est prélevé chaque mois par SEPA.</p></div>
+    <div><span class="ico">${ICON.list}</span><b>Une gamme courte</b><p>Des appareils récents choisis pour un usage professionnel, en neuf ou en reconditionné.</p></div>
+    <div><span class="ico">${ICON.wrench}</span><b>Un suivi en cas de panne</b><p>Nous organisons le diagnostic et la réparation avec ${esc(SITE.sav.partenaire_affiche)}.</p></div>
+    <div><span class="ico">${ICON.swap}</span><b>Une fin de contrat simple</b><p>Vous restituez le matériel ou vous passez à des modèles plus récents.</p></div>
+  </div>`;
+  const stepsHTML = () => `<div class="steps">
+    <div class="step"><h3>Vous composez votre demande</h3><p>Ajoutez des appareils ou un pack à votre devis, ou décrivez simplement votre besoin.</p></div>
+    <div class="step"><h3>Riingo étudie votre dossier</h3><p>Nous vérifions votre besoin et votre dossier, puis nous vous adressons un devis.</p></div>
+    <div class="step"><h3>Vous signez le contrat</h3><p>Contrat de location et mandat de prélèvement SEPA, puis livraison du matériel.</p></div>
+    <div class="step"><h3>Fin de contrat</h3><p>Vous restituez le matériel ou vous le renouvelez par des modèles plus récents.</p></div>
+  </div>`;
+
+  /* ---------- Vues ---------- */
+  const V = {};
+
+  V.accueil = () => {
+    const vedettes = ['macbook-air-13-m5', 'thinkpad-e14-gen7', 'iphone-17e'].map(byId).filter(Boolean);
+    return `<section class="hero"><div class="wrap">
+      <div>
+        <p class="eyebrow on-pine">Location de matériel informatique pour les entreprises</p>
+        <h1 class="mt16">Équipez votre équipe, payez un loyer mensuel.</h1>
+        <p class="lead">Smartphones, ordinateurs, tablettes, écrans et accessoires : Riingo vous loue le matériel dont votre équipe a besoin, avec un suivi en cas de panne et une fin de contrat simple.</p>
+        <div class="hero-ctas"><a class="btn btn-primary" href="#devis">Demander un devis</a><a class="btn btn-secondary" href="#catalogue">Voir le catalogue</a></div>
+        <div class="proof"><span>Neuf ou reconditionné</span><span>Prélèvement SEPA mensuel</span><span>Devis sans engagement</span></div>
+      </div>
+      <div class="ticket" aria-label="Exemple de demande">
+        <p class="eyebrow">Exemple de demande · Poste nomade</p>
+        ${(CAT.packs.find(k => k.id === 'nomade') || CAT.packs[0]).contenu.map(({ produit: id, quantite: q }) => { const p = byId(id); return `<div class="row"><span>${esc(p.nom)} <small>${ETAT[p.etat].toLowerCase()}</small></span><span class="num">× ${q}</span></div>`; }).join('')}
+        <div class="row"><span>Durée</span><span class="num">${duree()} mois</span></div>
+        <div class="tot"><span>Loyer mensuel HT</span><strong>Sur devis</strong></div>
+        <small>Proposition personnalisée après étude de votre demande</small>
+      </div>
+    </div></section>
+
+    <section class="block" style="padding-top:56px"><div class="wrap">${atoutsHTML()}</div></section>
+
+    <section class="block"><div class="wrap">
+      <div class="sec-head"><div><p class="eyebrow">Catalogue</p><h2 class="mt8">Une sélection d'appareils récents</h2><p>Chaque appareil indique s'il est neuf ou reconditionné.</p></div><a class="btn btn-secondary btn-sm" href="#catalogue">Tout le catalogue</a></div>
+      <div class="grid">${vedettes.map(cardHTML).join('')}</div>
+    </div></section>
+
+    <section class="block"><div class="wrap">
+      <div class="sec-head"><div><p class="eyebrow">Packs</p><h2 class="mt8">Un poste complet en un clic</h2><p>Ajoutez un pack à votre devis puis ajustez les quantités.</p></div><a class="btn btn-secondary btn-sm" href="#packs">Tous les packs</a></div>
+      <div class="packs">${CAT.packs.slice(0, 2).map(packHTML).join('')}</div>
+    </div></section>
+
+    <section class="block"><div class="wrap">
+      <div class="sec-head"><div><p class="eyebrow">Comment ça marche</p><h2 class="mt8">De la demande à la livraison</h2></div><a class="btn-link" href="#fonctionnement">En savoir plus</a></div>
+      ${stepsHTML()}
+    </div></section>
+
+    <section class="block"><div class="wrap">
+      <p class="eyebrow">Ils louent leur matériel avec Riingo</p>
+      ${refsHTML()}
+    </div></section>
+    ${bandHTML()}`;
+  };
+
+  let filt = { cat: 'all', etat: 'all' };
+  V.catalogue = () => {
+    const list = CAT.produits.filter(p => (filt.cat === 'all' || p.categorie === filt.cat) && (filt.etat === 'all' || p.etat === filt.etat));
+    const chip = (k, v, l) => `<button class="chip" data-f="${k}" data-v="${v}" aria-pressed="${filt[k] === v}">${l}</button>`;
+    return `${head('Catalogue', 'Matériel pour les professionnels', `Loyers sur devis, pour des contrats de 12, 24 ou 36 mois. Chaque fiche précise si l'appareil est neuf ou reconditionné.`)}
+    <div class="wrap">
+      <div class="filters" role="group" aria-label="Filtres">
+        ${chip('cat', 'all', 'Tout')}${CAT.categories.map(c => chip('cat', c.id, c.nom)).join('')}
+        <span class="sep" aria-hidden="true"></span>
+        ${chip('etat', 'all', 'Neuf et reconditionné')}${chip('etat', 'neuf', 'Neuf')}${chip('etat', 'reconditionne', 'Reconditionné')}
+      </div>
+      <div class="grid">${list.map(cardHTML).join('') || '<div class="empty">Aucun appareil pour ces filtres.</div>'}</div>
+      <div class="panel mt24 row-between"><div><h3>Vous ne trouvez pas votre appareil ?</h3><p class="hint mt8">Décrivez-le dans votre demande de devis : nous étudions les autres modèles au cas par cas.</p></div><a class="btn btn-secondary btn-sm" href="#devis">Faire une demande sur mesure</a></div>
+    </div><div style="height:56px"></div>`;
+  };
+
+  const ppQty = {};
+  V.produit = id => {
+    const p = byId(id); if (!p) return V.catalogue();
+    const q = ppQty[id] || 1;
+    const similaires = CAT.produits.filter(x => x.categorie === p.categorie && x.id !== p.id).slice(0, 3);
+    return `<div class="wrap pp">
+      <div><div class="crumb"><a href="#catalogue">Catalogue</a> / ${esc(catName(p.categorie))}</div><div class="vis">${visual(p)}</div></div>
+      <div>
+        <p class="eyebrow">${esc(p.marque)} · ${esc(catName(p.categorie))}</p>
+        <h1 class="mt8 h1-page">${esc(p.nom)}</h1>
+        <p class="lead mt16">${esc(p.usage)}.</p>
+        <div class="pricebox">
+          <div>${etatBadge(p)}</div>
+          ${priceHTML(p, true)}
+          <dl class="kv"><dt>Configuration</dt><dd>${esc(p.configuration)}</dd><dt>Durée</dt><dd>12, 24 ou 36 mois</dd><dt>Paiement</dt><dd>${esc(SITE.conditions.paiement)}</dd></dl>
+          <div class="row-wrap">
+            <div class="qty"><button data-q="-1" aria-label="Retirer un">−</button><input id="ppq" type="text" inputmode="numeric" value="${q}" aria-label="Quantité"><button data-q="1" aria-label="Ajouter un">+</button></div>
+            <button class="btn btn-primary" data-add-pp="${p.id}">Ajouter au devis</button>
+          </div>
+          <p class="hint">${p.etat === 'reconditionne' ? 'Reconditionné : appareil contrôlé et remis en état avant sa location.' : 'Neuf : appareil livré neuf.'}</p>
+        </div>
+        <h3 class="mt24">Caractéristiques</h3>
+        <dl class="kv mt16">${p.caracteristiques.map(x => `<dt>${esc(x.libelle)}</dt><dd>${esc(x.valeur)}</dd>`).join('')}</dl>
+        <h3 class="mt24">Avec votre location</h3>
+        <ul class="incl-list mt16">
+          <li><div>Suivi en cas de panne <span>· diagnostic et réparation avec notre atelier partenaire, selon votre contrat</span></div></li>
+          <li><div>Restitution ou renouvellement en fin de contrat</div></li>
+          ${SITE.assurance.disponible ? `<li class="opt"><div>Assurance casse et vol <span>· en option</span></div></li>` : ''}
+        </ul>
+        <p class="hint mt16"><a href="#services">Panne, casse, vol : ce qui est prévu</a></p>
+      </div>
+    </div>
+    ${similaires.length ? `<section class="block" style="padding-top:0"><div class="wrap"><div class="sec-head"><div><h2>Dans la même catégorie</h2></div></div><div class="grid">${similaires.map(cardHTML).join('')}</div></div></section>` : ''}`;
+  };
+
+  V.packs = () => `${head('Packs', 'Des postes complets, prêts à l\'emploi', 'Chaque pack regroupe les appareils d\'un poste type. Vous ajustez les quantités et la configuration dans votre devis.')}
+    <div class="wrap"><div class="packs">${CAT.packs.map(packHTML).join('')}</div></div>${bandHTML('Un besoin différent ?', 'Décrivez votre équipe, nous vous proposons une composition adaptée.')}`;
+
+  V.fonctionnement = () => `${head('Comment ça marche', 'Louer votre matériel en 4 étapes', 'La location remplace un achat par un loyer mensuel. Riingo reste propriétaire du matériel et vous accompagne pendant toute la durée du contrat.')}
+    <div class="wrap">${stepsHTML()}</div>
+    <section class="block" style="padding-top:56px"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Louer ou acheter</p><h2 class="mt8">Ce qui change pour votre entreprise</h2></div></div>
+    <div class="tbl-wrap"><table><thead><tr><th></th><th>Achat</th><th>Location Riingo</th></tr></thead><tbody>
+      <tr><td><strong>Paiement</strong></td><td>Le prix du matériel en une fois</td><td>Un loyer mensuel prélevé par SEPA</td></tr>
+      <tr><td><strong>En cas de panne</strong></td><td>À gérer vous-même</td><td>Nous organisons le diagnostic et la réparation, selon votre contrat</td></tr>
+      <tr><td><strong>En fin de contrat</strong></td><td>Un matériel vieillissant à revendre ou stocker</td><td>Restitution, renouvellement par des modèles récents ou proposition de rachat</td></tr>
+    </tbody></table></div>
+    <p class="hint mt16">Le traitement comptable et fiscal des loyers dépend de votre situation : interrogez votre expert-comptable.</p>
+    </div></section>${bandHTML()}`;
+
+  V.services = () => `${head('Services', 'Panne, casse, vol : ce qui est prévu', 'Trois situations différentes, trois traitements différents. Les conditions exactes figurent dans votre contrat de location.')}
+    <div class="wrap">
+      <div class="cases">
+        <div class="panel"><p class="eyebrow">Panne</p><h3 class="mt8">L'appareil ne fonctionne plus normalement</h3><p class="hint mt8">Vous nous contactez. Nous organisons le diagnostic puis la réparation avec ${esc(SITE.sav.partenaire_affiche)}. Selon la situation et les disponibilités, un appareil de remplacement peut vous être proposé pendant la réparation.</p></div>
+        <div class="panel"><p class="eyebrow">Casse</p><h3 class="mt8">L'appareil a subi un choc, une chute ou un liquide</h3><p class="hint mt8">La casse accidentelle n'est pas une panne. Nous organisons la réparation ; sa prise en charge suit les conditions de votre contrat.</p></div>
+        <div class="panel"><p class="eyebrow">Vol ou perte</p><h3 class="mt8">L'appareil a disparu</h3><p class="hint mt8">Vous nous prévenez rapidement et déposez plainte en cas de vol. Les suites, dont le remplacement éventuel, suivent les conditions de votre contrat.</p></div>
+      </div>
+      <div class="panel mt24"><h3>Assurance casse et vol</h3><p class="hint mt8">${SITE.assurance.disponible ? 'Une assurance casse et vol est proposée en option. Détails dans votre devis.' : 'Une option d\'assurance est en préparation. Elle n\'est pas encore disponible.'}</p></div>
+      <div class="fgrid mt24" style="gap:20px">
+        <div class="panel"><h3>Fin de contrat</h3><p class="hint mt8">${esc(SITE.conditions.fin_de_contrat)}. Les appareils restitués sont contrôlés et leurs données effacées.</p></div>
+        <div class="panel"><h3>Résiliation anticipée</h3><p class="hint mt8">Elle est possible dans les conditions prévues au contrat, qui vous sont présentées avant toute signature.</p></div>
+      </div>
+    </div>${bandHTML()}`;
+
+  V.faq = () => `${head('FAQ', 'Vos questions, nos réponses')}
+    <div class="wrap"><div class="faq">${SITE.faq.map(({ question: q, reponse: a }, i) => `<details ${i === 0 ? 'open' : ''}><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div></div>${bandHTML('Une autre question ?', 'Écrivez-nous ou posez-la dans votre demande de devis.')}`;
+
+  V.contact = () => `${head('Contact', 'Écrivez-nous')}
+    <div class="wrap"><div class="fgrid" style="gap:20px;padding-bottom:72px">
+      <div class="panel"><h3>Par email</h3><p class="mt8">${emailHTML()}</p>${SITE.entreprise.telephone ? `<p class="mt8">${esc(SITE.entreprise.telephone)}</p>` : ''}</div>
+      <div class="panel"><h3>Pour un devis</h3><p class="hint mt8">Le formulaire de devis nous transmet directement votre sélection et vos coordonnées.</p><a class="btn btn-primary btn-sm mt16" href="#devis">Demander un devis</a></div>
+    </div></div>`;
+
+  V['a-propos'] = () => `${head('À propos', 'Du matériel pour travailler, sans l\'acheter', 'Riingo loue du matériel informatique aux entreprises. Nous choisissons une gamme courte d\'appareils professionnels, en neuf ou en reconditionné, et nous suivons ce matériel pendant toute la durée du contrat.')}
+    <div class="wrap"><p class="eyebrow">Ils louent leur matériel avec Riingo</p>${refsHTML()}</div>${bandHTML()}`;
+
+  V['mentions-legales'] = () => {
+    const e = SITE.entreprise, h = SITE.hebergeur;
+    return `${head('Informations légales', 'Mentions légales')}
+    <div class="wrap legal" style="padding-bottom:72px">
+      <h3>Éditeur du site</h3>
+      <dl class="kv"><dt>Dénomination</dt><dd>${fill(e.denomination)}</dd><dt>Forme juridique</dt><dd>${fill(e.forme_juridique)}</dd><dt>Capital social</dt><dd>${fill(e.capital_social)} (capital variable, minimum ${fill(e.capital_variable_minimum)})</dd>
+      <dt>Siège social</dt><dd>${fill(e.adresse_siege)}</dd><dt>RCS</dt><dd>${fill(e.rcs)}</dd><dt>SIRET du siège</dt><dd>${fill(e.siret_siege)}</dd><dt>TVA intracommunautaire</dt><dd>${fill(e.tva_intracommunautaire)}</dd>
+      <dt>Email</dt><dd>${fill(e.email)}</dd><dt>Téléphone</dt><dd>${fill(e.telephone)}</dd><dt>Responsable de la publication</dt><dd>${fill(e.responsable_publication)}</dd></dl>
+      <h3>Hébergeur</h3>
+      <dl class="kv"><dt>Nom</dt><dd>${fill(h.nom)}</dd><dt>Adresse</dt><dd>${fill(h.adresse)}</dd><dt>Téléphone</dt><dd>${fill(h.telephone)}</dd></dl>
+    </div>`;
+  };
+  V.conditions = () => `${head('Informations légales', 'Conditions de location')}
+    <div class="wrap legal" style="padding-bottom:72px"><p class="lead">Les conditions générales de location sont en cours de rédaction et seront publiées avant l'ouverture du service. Elles vous sont remises avec chaque devis.</p></div>`;
+  V.donnees = () => `${head('Informations légales', 'Données personnelles')}
+    <div class="wrap legal prose" style="padding-bottom:72px">
+      <h3>Responsable du traitement</h3><p>${esc(SITE.entreprise.denomination)}, ${esc(SITE.entreprise.forme_juridique)}, ${esc(SITE.entreprise.rcs)}. Contact : ${esc(SITE.entreprise.email)}.</p>
+      <h3>Demandes de devis</h3><p>Les informations saisies dans le formulaire de devis servent à étudier votre demande, vous adresser une proposition et préparer un éventuel contrat. Elles nous sont transmises par email via le service Web3Forms, puis enregistrées dans notre outil interne de suivi des clients. Durée de conservation : ${fill(SITE.rgpd.conservation_prospects)}.</p>
+      <h3>Informations commerciales</h3><p>Nous ne vous adressons nos actualités que si vous l'avez accepté en cochant la case prévue. Vous pouvez retirer cet accord à tout moment.</p>
+      <h3>Vos droits</h3><p>Vous pouvez demander l'accès, la rectification ou la suppression de vos données en écrivant à ${esc(SITE.entreprise.email)}. Vous pouvez aussi saisir la CNIL.</p>
+    </div>`;
+
+  /* ---------- Devis ---------- */
+  let step = 1, form = {}, sent = null;
+  const F2 = [['societe', 'Raison sociale', 'text', true], ['siret', 'SIRET', 'text', false, '14 chiffres, si votre entreprise est déjà immatriculée'], ['effectif', 'Nombre de salariés', 'select', false, null, ['1 à 5', '6 à 20', '21 à 50', 'Plus de 50']], ['secteur', 'Secteur d\'activité', 'text', false]];
+  const F3 = [['prenom', 'Prénom', 'text', true], ['nom', 'Nom', 'text', true], ['email', 'Email professionnel', 'email', true], ['tel', 'Téléphone', 'tel', true], ['fonction', 'Fonction', 'select', false, null, ['Dirigeant', 'Finance', 'Office manager', 'Responsable informatique', 'Autre']]];
+  const AUTO = { prenom: 'given-name', nom: 'family-name', email: 'email', tel: 'tel', societe: 'organization' };
+  function fieldHTML([k, l, t, req, hint, opts]) {
+    const v = esc(form[k] || '');
+    const input = t === 'select'
+      ? `<select id="f-${k}" name="${k}"><option value="">Choisir…</option>${opts.map(o => `<option ${form[k] === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`
+      : `<input id="f-${k}" name="${k}" type="${t}" value="${v}" autocomplete="${AUTO[k] || 'off'}">`;
+    const err = k === 'siret' ? 'Le SIRET compte 14 chiffres.' : k === 'email' ? 'Indiquez une adresse email valide.' : 'Ce champ est nécessaire pour étudier votre demande.';
+    return `<div class="field" data-k="${k}"><label for="f-${k}">${l}${req ? '' : ' <span class="opt">(facultatif)</span>'}</label>${input}${hint ? `<span class="hint">${hint}</span>` : ''}<span class="err">${err}</span></div>`;
+  }
+  function payload() {
+    return {
+      type: 'demande_de_devis',
+      envoye_le: new Date().toISOString(),
+      panier: cart.map(c => { const p = byId(c.id); return { id: p.id, appareil: fullName(p), etat: p.etat, configuration_catalogue: p.configuration, configuration_souhaitee: c.config || null, quantite: c.q, prix_affiche_mensuel_ht: hasPrice(p) ? p.prix_mensuel_ht : null }; }),
+      total_affiche_mensuel_ht: cartPriced() ? Math.round(cartTotal() * 100) / 100 : null,
+      duree_souhaitee: form.duree || SITE.devis.durees_proposees[0],
+      message: form.message || null,
+      entreprise: { raison_sociale: form.societe, siret: (form.siret || '').replace(/\s/g, ''), effectif: form.effectif || null, secteur: form.secteur || null },
+      contact: { prenom: form.prenom, nom: form.nom, email: form.email, telephone: form.tel, fonction: form.fonction || null },
+      accord_informations_commerciales: !!form.optin,
+      page: location.href.split('#')[0]
+    };
+  }
+  V.devis = () => {
+    if (step === 4) {
+      const demo = !(SITE.devis.endpoint && SITE.devis.access_key);
+      return `<div class="wrap"><div class="panel success" style="margin-block:56px 72px">
+        <span class="ico">${ICON.check}</span>
+        <h2>${demo ? 'Demande prête à être envoyée' : `Merci ${esc(form.prenom || '')}, votre demande est envoyée`}</h2>
+        <p class="lead" style="text-align:center">${demo ? 'Sur le site en ligne, cette demande sera envoyée par email à Riingo.' : 'Riingo étudie votre demande et revient vers vous par email avec un devis.'}</p>
+        <p class="hint">Cette demande ne vous engage pas. La location ne commence qu'après validation de votre dossier et signature du contrat.</p>
+        ${demo ? `<details class="sent"><summary>Données qui seront transmises à Riingo</summary><pre>${esc(JSON.stringify(sent, null, 2))}</pre></details>` : ''}
+        <div class="row-wrap" style="justify-content:center"><button class="btn btn-secondary" data-restart>Nouvelle demande</button><a class="btn btn-primary" href="#accueil">Retour à l'accueil</a></div></div></div>`;
+    }
+    const prog = ['Votre sélection', 'Votre entreprise', 'Vos coordonnées'].map((l, i) => `<div class="${i + 1 === step ? 'on' : i + 1 < step ? 'done' : ''}">${i + 1}. ${l}</div>`).join('');
+    let body = '';
+    if (step === 1) {
+      body = `<h2 class="h2-form">Votre sélection</h2><p class="hint mt8">Ajustez les quantités et précisez une configuration si besoin.</p>
+      <div class="mt16">${cart.length ? cart.map((c, i) => { const p = byId(c.id); if (!p) return ''; return `<div class="cart-line">
+        <div class="cl-main"><span class="n">${esc(fullName(p))}</span><small>${ETAT[p.etat]} · ${esc(p.configuration)} · ${hasPrice(p) ? fmt(p.prix_mensuel_ht) + ' HT/mois' : 'sur devis'} · <button type="button" class="rm" data-rm="${i}">Retirer</button></small>
+          <label class="sr" for="cfg-${i}">Configuration souhaitée pour ${esc(p.nom)}</label><input type="text" id="cfg-${i}" class="cfg" data-cfg="${i}" value="${esc(c.config)}" placeholder="Configuration souhaitée (facultatif) : couleur, mémoire, clavier…"></div>
+        <div class="qty"><button type="button" data-cq="${i}" data-d="-1" aria-label="Moins">−</button><input type="text" value="${c.q}" aria-label="Quantité ${esc(p.nom)}" data-cqi="${i}" inputmode="numeric"><button type="button" data-cq="${i}" data-d="1" aria-label="Plus">+</button></div>
+      </div>`; }).join('') : `<div class="empty">Votre sélection est vide. <a href="#catalogue">Parcourir le catalogue</a>, <a href="#packs">choisir un pack</a>, ou décrivez votre besoin ci-dessous.</div>`}</div>
+      <div class="fgrid mt24">
+        <div class="field"><label for="f-duree">Durée souhaitée</label><select id="f-duree" name="duree">${SITE.devis.durees_proposees.map(o => `<option ${form.duree === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>
+        <div class="field full" data-k="message"><label for="f-message">Votre message <span class="opt">(facultatif si vous avez choisi des appareils)</span></label><textarea id="f-message" name="message" rows="3" placeholder="Ex. 3 écrans 27 pouces, un PC pour la comptabilité, livraison début janvier…">${esc(form.message || '')}</textarea><span class="err">Ajoutez au moins un appareil ou décrivez votre besoin.</span></div>
+      </div>`;
+    } else if (step === 2) {
+      body = `<h2 class="h2-form">Votre entreprise</h2><p class="hint mt8">Ces informations permettent à Riingo d'étudier votre demande.</p><div class="fgrid mt16">${F2.map(fieldHTML).join('')}</div>`;
+    } else {
+      body = `<h2 class="h2-form">Vos coordonnées</h2><p class="hint mt8">Nous vous répondons par email.</p><div class="fgrid mt16">${F3.map(fieldHTML).join('')}</div>
+      <p class="notice mt24">Vos informations servent uniquement à étudier cette demande et à vous adresser un devis. <a href="#donnees">En savoir plus sur vos données</a>.</p>
+      <label class="check mt16"><input type="checkbox" id="f-optin" ${form.optin ? 'checked' : ''}> J'accepte de recevoir les actualités et offres de Riingo par email (facultatif).</label>
+      <p class="hint mt16">L'envoi de ce formulaire est une demande de devis. Il ne vaut ni acceptation de votre dossier ni engagement de location.</p>
+      <p class="err-global" id="sendErr" hidden></p>`;
+    }
+    return `<div class="wrap page-head" style="padding-bottom:20px"><p class="eyebrow">Demande de devis</p><h1 class="mt8 h1-page">Recevez une proposition adaptée</h1></div>
+    <div class="wrap quote">
+      <form class="panel" id="qform" novalidate><div class="progress">${prog}</div>${body}
+        <div class="nav-row">${step > 1 ? '<button type="button" class="btn btn-secondary" data-back>Retour</button>' : '<span></span>'}<button type="submit" class="btn btn-primary" id="qsubmit">${step === 3 ? 'Envoyer ma demande' : 'Continuer'}</button></div>
+      </form>
+      <aside class="panel summary" aria-live="polite">
+        <p class="eyebrow">Récapitulatif</p>
+        ${cart.map(c => { const p = byId(c.id); return p ? `<div class="sum-line"><span>${c.q} × ${esc(p.nom)} <span class="hint">${ETAT[p.etat].toLowerCase()}</span></span><span class="num">${hasPrice(p) ? fmt(p.prix_mensuel_ht * c.q) : 'sur devis'}</span></div>` : ''; }).join('') || '<p class="hint">Aucun appareil pour l\'instant.</p>'}
+        <div class="tot"><span>Loyer mensuel HT</span><b>${cartPriced() ? fmt(cartTotal()) : 'Sur devis'}</b></div>
+        <p class="hint">${esc(form.duree || SITE.devis.durees_proposees[0])} · ${esc(SITE.conditions.paiement.toLowerCase())}</p>
+        <ul class="incl-list" style="font-size:.9rem"><li><div>Demande gratuite et sans engagement</div></li><li><div>Étude de chaque dossier par Riingo</div></li><li><div>Réponse par email</div></li></ul>
+      </aside>
+    </div>`;
+  };
+
+
+  /* ---------- Mon compte ---------- */
+  let session = null, compteData = null, compteErr = '', reqOpen = null, viewAs = null;
+  try { session = sessionStorage.getItem('riingo-compte'); } catch (e) {}
+  const TYPES = [['panne', 'Signaler une panne'], ['ajout', 'Demander un appareil'], ['renouvellement', 'Préparer un renouvellement'], ['autre', 'Autre demande']];
+  const TYPEL = Object.fromEntries(TYPES);
+  const ymFr = s => { if (!s) return ''; const m = /^(\d{4})-(\d{2})/.exec(s); if (!m) return ''; return ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][+m[2] - 1] + ' ' + m[1]; };
+  async function loadCompte() {
+    if (compteData) return compteData;
+    const r = await fetch('content/demo-compte.json'); if (!r.ok) throw new Error('absent');
+    compteData = await r.json(); return compteData;
+  }
+  const compteActif = () => !!(SITE.compte && SITE.compte.actif);
+  V.compte = () => {
+    if (!compteActif()) return V.accueil();
+    const isAdmin = !!(session && compteData && (compteData.admins || []).includes(session));
+    if (isAdmin && !viewAs) {
+      const cs = Object.entries(compteData.comptes);
+      return `<div class="wrap" style="display:grid;gap:24px;padding-block:28px 72px">
+        <section class="acc-head"><div><p class="eyebrow on-pine">Espace Riingo · Administration</p><h1 class="h1-page mt8">Bonjour</h1><p class="mt8">${esc(session)}</p></div>
+          <div class="row-wrap">${compteData.parc_url ? `<a class="btn btn-primary" href="${esc(compteData.parc_url)}" target="_blank" rel="noopener">Ouvrir le parc</a>` : ''}</div></section>
+        <section class="panel"><div class="panel-head"><h2>Espaces clients</h2><span class="hint">Voir l'espace exactement comme le client le voit</span></div>
+          <div class="tbl-wrap"><table style="min-width:0"><thead><tr><th>Client</th><th>Contact</th><th class="r">Appareils</th><th class="r">Loyer HT</th><th></th></tr></thead><tbody>
+          ${cs.map(([em, c]) => `<tr><td><b>${esc(c.client.nom)}</b></td><td>${esc(c.client.contact_nom || '')}<br><span class="hint">${esc(em)}</span></td><td class="r">${c.appareils.length}</td><td class="r">${fmt(c.factures[0] ? c.factures[0].total_ht : c.appareils.reduce((s, x) => s + x.loyer_net_ht, 0))}</td><td class="r"><button class="btn btn-secondary btn-sm" data-viewas="${esc(em)}">Voir son espace</button></td></tr>`).join('')}
+          </tbody></table></div></section>
+        ${SITE.compte.source === 'demo' ? '<p class="notice">Aperçu : sur riingo.fr, le parc sera intégré ici même. Pour l\'instant, « Ouvrir le parc » ouvre ta page du parc sur claude.ai.</p>' : ''}
+        <p class="hint"><button class="btn-link" data-logout>Se déconnecter</button></p>
+      </div>`;
+    }
+    const acc = session && compteData && compteData.comptes[isAdmin ? viewAs : session];
+    if (!acc) {
+      return `<div class="wrap"><form class="panel login" id="loginForm" novalidate>
+        <p class="eyebrow">Mon compte</p><h1 class="h1-page" style="font-size:1.9rem">Accédez à votre espace client</h1>
+        <p class="hint">Saisissez l'adresse email professionnelle associée à votre contrat. Vous recevrez un lien de connexion, sans mot de passe.</p>
+        <div class="field"><label for="f-login">Email professionnel</label><input id="f-login" type="email" autocomplete="email" value="${esc(session || '')}"></div>
+        ${compteErr ? `<p class="err-global">${esc(compteErr)}</p>` : ''}
+        <button class="btn btn-primary" type="submit">Recevoir mon lien de connexion</button>
+        ${SITE.compte && SITE.compte.source === 'demo' ? '<p class="notice">Aperçu : la connexion se fait directement avec l\'adresse d\'un compte existant, sans email envoyé.</p>' : ''}
+      </form></div>`;
+    }
+    const k = acc.client, devs = acc.appareils.slice().sort((x, y) => (x.designation || '').localeCompare(y.designation || ''));
+    const f0 = acc.factures[0], somme = devs.reduce((s, d) => s + d.loyer_net_ht, 0);
+    const debut = k.contrat_debut ? new Date(k.contrat_debut + 'T12:00:00').toLocaleDateString('fr-FR') : '';
+    return `<div class="wrap" style="display:grid;gap:24px;padding-block:28px 72px">
+      ${isAdmin ? `<div class="notice row-between"><span>Vous voyez l'espace de ${esc(k.nom)} tel que le client le voit.</span><button class="btn-link" data-viewas="">Revenir à l'administration</button></div>` : ''}
+      <section class="acc-head"><div><p class="eyebrow on-pine">Mon compte</p><h1 class="h1-page mt8">${esc(k.nom)}</h1><p class="mt8">${esc(k.contact_nom || '')}${k.contact_email ? ' · ' + esc(k.contact_email) : ''}</p></div>
+        <div class="row-wrap"><button class="btn btn-primary" data-areq="panne">Signaler une panne</button><button class="btn btn-secondary" data-areq="ajout">Demander un appareil</button><button class="btn btn-secondary" data-areq="renouvellement">Préparer un renouvellement</button></div></section>
+      <section class="acc-kpis">
+        <div class="acc-kpi"><p class="eyebrow">Appareils en location</p><p class="v">${devs.length}</p></div>
+        <div class="acc-kpi"><p class="eyebrow">Loyer mensuel</p><p class="v">${fmt(f0 ? f0.total_ht : somme)}</p><p class="hint">HT${f0 ? ' · facture n° ' + esc(f0.numero) : ''}</p></div>
+        <div class="acc-kpi"><p class="eyebrow">Contrat</p><p class="v" style="font-size:1.3rem">${k.contrat_statut === 'en_cours' ? 'En cours' : '—'}</p><p class="hint">${debut ? 'depuis le ' + debut : ''}${k.contrat_fin ? ' · fin le ' + new Date(k.contrat_fin + 'T12:00:00').toLocaleDateString('fr-FR') : ''}</p></div>
+      </section>
+      <section class="panel"><div class="panel-head"><h2>Mes appareils</h2></div>
+        <div class="acc-devs">${devs.map(d => `<article class="dev-card"><span class="who">${esc(d.utilisateur || 'Non attribué')}</span><b>${esc(d.designation)}</b>
+          <span class="meta">${d.etat === 'reconditionne' ? 'Reconditionné' : 'Neuf'}${d.debut ? ' · depuis ' + ymFr(d.debut) : ''}</span>
+          <span class="meta">N° de série : ${d.num_serie ? esc(d.num_serie) : 'en cours de relevé'}</span>
+          <div class="foot"><span class="num">${d.offert ? '<span class="tag-ok">Offert</span>' : fmt(d.loyer_net_ht) + ' HT/mois'}</span><button class="btn-link" data-areq="panne" data-adev="${esc(d.id)}">Signaler une panne</button></div></article>`).join('') || '<div class="empty">Aucun appareil en location.</div>'}</div>
+      </section>
+      <section class="acc-two">
+        <div class="panel"><div class="panel-head"><h2>Mes factures</h2></div>
+          ${acc.factures.length ? `<div class="tbl-wrap"><table style="min-width:0"><thead><tr><th>Facture</th><th>Période</th><th class="r">HT</th><th class="r">TTC</th></tr></thead><tbody>${acc.factures.map(f => `<tr><td>N° ${esc(f.numero)}</td><td>${ymFr(f.periode)}</td><td class="r">${fmt(f.total_ht)}</td><td class="r">${fmt(f.total_ttc)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Aucune facture.</div>'}
+        </div>
+        <div class="panel"><div class="panel-head"><h2>Mes demandes</h2></div>
+          ${acc.demandes.length ? `<div style="display:grid;gap:10px">${acc.demandes.map(d => `<div class="req-line"><div><b>${esc(TYPEL[d.type] || d.type)}</b><small>${esc(d.message)}</small><small>${new Date(d.cree_le).toLocaleDateString('fr-FR')}</small></div><span class="${d.statut === 'traitee' ? 'tag-ok' : 'tag-wait'}">${d.statut === 'traitee' ? 'Traitée' : 'En cours'}</span></div>`).join('')}</div>` : '<div class="empty">Aucune demande pour le moment.</div>'}
+        </div>
+      </section>
+      <p class="hint"><button class="btn-link" data-logout>Se déconnecter</button></p>
+    </div>`;
+  };
+  function openAReq(type, dev) {
+    const acc = compteData.comptes[viewAs || session];
+    const host = document.createElement('div'); host.id = 'areq';
+    host.innerHTML = `<div class="modal-bg" data-aclose></div><form class="modal" id="areqForm" role="dialog" aria-modal="true" aria-label="Nouvelle demande" novalidate>
+      <h2 style="font-size:1.4rem">Nouvelle demande</h2>
+      <div class="field"><label for="a-type">Type de demande</label><select id="a-type">${TYPES.map(([t, l]) => `<option value="${t}" ${t === type ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div class="field"><label for="a-dev">Appareil concerné</label><select id="a-dev"><option value="">Aucun en particulier</option>${acc.appareils.map(d => `<option value="${esc(d.id)}" ${d.id === dev ? 'selected' : ''}>${esc(d.designation)}${d.utilisateur ? ' · ' + esc(d.utilisateur) : ''}</option>`).join('')}</select></div>
+      <div class="field"><label for="a-msg">Votre message</label><textarea id="a-msg" rows="5" placeholder="Décrivez le problème ou votre besoin"></textarea></div>
+      <p class="err-global" id="a-err" hidden></p>
+      <div class="nav-row"><button type="button" class="btn btn-secondary" data-aclose>Annuler</button><button type="submit" class="btn btn-primary">Envoyer</button></div>
+      ${SITE.compte.source === 'demo' ? '<p class="hint">Aperçu : la demande s\'affiche dans « Mes demandes » mais n\'est pas transmise à Riingo.</p>' : ''}
+    </form>`;
+    document.body.appendChild(host); document.getElementById('a-msg').focus();
+  }
+  const closeAReq = () => { const h = document.getElementById('areq'); if (h) h.remove(); };
+
+  /* ---------- Routage ---------- */
+  function route() {
+    const h = (location.hash || '#accueil').slice(1) || 'accueil';
+    let key = h, arg = null;
+    if (h.indexOf('produit-') === 0) { key = 'produit'; arg = h.slice(8); }
+    if (!V[key]) key = 'accueil';
+    app.innerHTML = `<div class="view">${V[key](arg)}</div>`;
+    const cur = key === 'produit' ? 'catalogue' : key;
+    document.querySelectorAll('nav.main a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + cur ? 'page' : 'false'));
+    document.getElementById('mainNav').classList.remove('open');
+    document.getElementById('menuBtn').setAttribute('aria-expanded', 'false');
+  }
+  function rerender() { const y = window.scrollY; route(); window.scrollTo(0, y); }
+
+  const clampQ = v => Math.max(0, Math.min(500, parseInt(v, 10) || 0));
+  const curProduct = () => location.hash.slice(9);
+  function collect() {
+    const f = document.getElementById('qform'); if (!f) return;
+    f.querySelectorAll('input[name],select[name],textarea[name]').forEach(i => form[i.name] = i.value.trim());
+    f.querySelectorAll('[data-cfg]').forEach(i => { const c = cart[+i.dataset.cfg]; if (c) c.config = i.value.trim(); });
+    const o = document.getElementById('f-optin'); if (o) form.optin = o.checked;
+    save();
+  }
+
+  function bind() {
+    window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
+    document.getElementById('menuBtn').addEventListener('click', e => {
+      const n = document.getElementById('mainNav'); const o = n.classList.toggle('open');
+      e.currentTarget.setAttribute('aria-expanded', o);
+    });
+    document.addEventListener('click', e => {
+      const t = e.target.closest('button'); if (!t) return;
+      const d = t.dataset;
+      if (d.areq) { openAReq(d.areq, d.adev); return; }
+      if ('aclose' in d) { closeAReq(); return; }
+      if (d.viewas !== undefined) { viewAs = d.viewas || null; route(); window.scrollTo(0, 0); return; }
+      if ('logout' in d) { session = null; viewAs = null; try { sessionStorage.removeItem('riingo-compte'); } catch (err) {} route(); return; }
+      if (d.add) { addToCart(d.add, 1); toast(`${esc(byId(d.add).nom)} ajouté au devis <a href="#devis">Voir mon devis</a>`); }
+      else if (d.pack) { const k = CAT.packs.find(x => x.id === d.pack); k.contenu.forEach(x => byId(x.produit) && addToCart(x.produit, x.quantite)); toast(`Pack ${esc(k.nom)} ajouté <a href="#devis">Voir mon devis</a>`); }
+      else if (d.f) { filt[d.f] = d.v; rerender(); }
+      else if (d.q) { const id = curProduct(); ppQty[id] = Math.max(1, (ppQty[id] || 1) + +d.q); rerender(); }
+      else if (d.addPp) { const q = ppQty[d.addPp] || 1; addToCart(d.addPp, q); toast(`${q} × ${esc(byId(d.addPp).nom)} ajouté au devis <a href="#devis">Voir mon devis</a>`); }
+      else if (d.cq) { collect(); const c = cart[+d.cq]; c.q = Math.max(1, c.q + +d.d); save(); rerender(); }
+      else if (d.rm) { collect(); cart.splice(+d.rm, 1); save(); rerender(); }
+      else if ('back' in d) { collect(); step--; rerender(); }
+      else if ('restart' in d) { cart = []; form = {}; sent = null; step = 1; save(); rerender(); }
+      else if (d.copy) {
+        const done = () => toast('Adresse copiée');
+        const fallback = () => { const s = t.parentElement.querySelector('.sel'); const r = document.createRange(); r.selectNodeContents(s); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); toast('Adresse sélectionnée, copiez-la avec Ctrl+C'); };
+        try { navigator.clipboard.writeText(d.copy).then(done, fallback); } catch (err) { fallback(); }
+      }
+    });
+    document.addEventListener('click', e => { if (e.target.matches && e.target.matches('.modal-bg')) closeAReq(); });
+    document.addEventListener('change', e => {
+      const t = e.target;
+      if (t.dataset.cqi) { collect(); cart[+t.dataset.cqi].q = Math.max(1, clampQ(t.value)); save(); rerender(); }
+      else if (t.id === 'ppq') { ppQty[curProduct()] = Math.max(1, clampQ(t.value)); rerender(); }
+      else if (t.dataset.cfg) { const c = cart[+t.dataset.cfg]; if (c) { c.config = t.value.trim(); save(); } }
+    });
+    document.addEventListener('submit', async e => {
+      if (e.target.id === 'loginForm') {
+        e.preventDefault(); const em = document.getElementById('f-login').value.trim().toLowerCase();
+        try { const dta = await loadCompte(); if (dta.comptes[em] || (dta.admins || []).includes(em)) { session = em; viewAs = null; compteErr = ''; try { sessionStorage.setItem('riingo-compte', em); } catch (err) {} } else { compteErr = 'Aucun compte client n\'est associé à cette adresse. Écrivez-nous si vous pensez que c\'est une erreur.'; } }
+        catch (err) { compteErr = 'L\'espace client n\'est pas encore ouvert.'; }
+        route(); window.scrollTo(0, 0); return;
+      }
+      if (e.target.id === 'areqForm') {
+        e.preventDefault(); const msg = document.getElementById('a-msg').value.trim();
+        if (!msg) { const er = document.getElementById('a-err'); er.hidden = false; er.textContent = 'Ajoutez un message.'; return; }
+        compteData.comptes[viewAs || session].demandes.unshift({ type: document.getElementById('a-type').value, appareil_id: document.getElementById('a-dev').value || null, message: msg, statut: 'nouvelle', cree_le: new Date().toISOString() });
+        closeAReq(); rerender(); toast('Demande enregistrée'); return;
+      }
+      if (e.target.id !== 'qform') return;
+      e.preventDefault(); collect();
+      const bad = [];
+      if (step === 1 && !cart.length && !form.message) bad.push('message');
+      const fields = step === 2 ? F2 : step === 3 ? F3 : [];
+      fields.forEach(([k, , , req]) => {
+        const v = form[k] || '';
+        if (req && !v) bad.push(k);
+        else if (k === 'siret' && v && v.replace(/\s/g, '').length !== 14) bad.push(k);
+        else if (k === 'email' && v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) bad.push(k);
+      });
+      document.querySelectorAll('.field').forEach(fd => fd.classList.toggle('invalid', bad.includes(fd.dataset.k)));
+      if (bad.length) { const first = document.querySelector('.field.invalid input,.field.invalid select,.field.invalid textarea'); if (first) first.focus(); return; }
+      if (step < 3) { step++; route(); window.scrollTo(0, 0); return; }
+      sent = payload();
+      if (SITE.devis.endpoint && SITE.devis.access_key) {
+        const btn = document.getElementById('qsubmit'); btn.disabled = true; btn.textContent = 'Envoi…';
+        try {
+          const c = sent.contact || {}, ent = sent.entreprise || {};
+          const lignes = (sent.panier || []).map(l => `- ${l.quantite} × ${l.appareil} (${l.etat})${l.configuration_souhaitee ? ' — config. souhaitée : ' + l.configuration_souhaitee : ''}`).join('\n');
+          const body = {
+            access_key: SITE.devis.access_key,
+            subject: `Demande de devis — ${ent.raison_sociale || (c.prenom + ' ' + c.nom)}`,
+            from_name: 'Site Riingo', replyto: c.email, email: c.email, botcheck: '',
+            message: [
+              'APPAREILS', lignes || '(aucun appareil sélectionné)', '',
+              `Durée souhaitée : ${sent.duree_souhaitee}`,
+              sent.message ? `Message : ${sent.message}` : '', '',
+              'ENTREPRISE', `${ent.raison_sociale || '-'} · SIRET ${ent.siret || '-'}`, `Effectif : ${ent.effectif || '-'} · Secteur : ${ent.secteur || '-'}`, '',
+              'CONTACT', `${c.prenom} ${c.nom}${c.fonction ? ' (' + c.fonction + ')' : ''}`, `${c.email} · ${c.telephone || '-'}`, '',
+              `Accepte les informations commerciales : ${sent.accord_informations_commerciales ? 'oui' : 'non'}`
+            ].join('\n')
+          };
+          const r = await fetch(SITE.devis.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok || j.success === false) throw new Error('HTTP ' + r.status);
+        } catch (err) {
+          btn.disabled = false; btn.textContent = 'Envoyer ma demande';
+          const m = document.getElementById('sendErr'); m.hidden = false;
+          m.textContent = `Votre demande n'a pas pu être envoyée. Réessayez dans un instant, ou écrivez-nous à ${SITE.entreprise.email}.`;
+          return;
+        }
+        cart = []; save();
+      }
+      step = 4; route(); window.scrollTo(0, 0);
+    });
+  }
+
+  /* ---------- Démarrage ---------- */
+  Promise.all([fetch('content/site.json').then(r => r.json()), fetch('content/catalogue.json').then(r => r.json())])
+    .then(([s, c]) => {
+      SITE = s; CAT = c;
+      cart = cart.filter(l => byId(l.id));
+      document.getElementById('demoBanner').hidden = !!(SITE.devis.endpoint && SITE.devis.access_key);
+      const e = SITE.entreprise;
+      document.getElementById('legalLine').textContent = `© ${new Date().getFullYear()} ${e.denomination} · ${e.forme_juridique} · ${e.rcs} · Loyers exprimés hors taxes`;
+      bind(); updateCount();
+      if (session && compteActif()) loadCompte().catch(() => {}).then(() => route()); else route();
+    })
+    .catch(() => { app.innerHTML = '<div class="wrap page-head"><p class="lead">Le contenu du site n\'a pas pu être chargé. Rechargez la page.</p></div>'; });
+})();
