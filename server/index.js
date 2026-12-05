@@ -9,7 +9,7 @@ import crypto from 'node:crypto';
 const {
   DATABASE_URL,
   SESSION_SECRET,                     // clé de signature des sessions (générée par Render)
-  BREVO_API_KEY,                      // clé API Brevo (saisie dans Render, jamais dans le code)
+  BREVO_API_KEY: BREVO_RAW,           // clé API Brevo (saisie dans Render, jamais dans le code)
   ADMIN_EMAILS = 'riingo.group@gmail.com',
   FRONT_URL = 'https://riingo.fr',
   ALLOWED_ORIGINS = 'https://riingo.fr,https://www.riingo.fr,https://janasorten.github.io',
@@ -24,6 +24,8 @@ if (!DATABASE_URL || !SESSION_SECRET) {
   process.exit(1);
 }
 
+const BREVO_API_KEY = (BREVO_RAW || '').trim().replace(/^["']|["']$/g, '');
+console.log('Clé Brevo :', BREVO_API_KEY ? `présente, commence par « ${BREVO_API_KEY.slice(0, 8)} », ${BREVO_API_KEY.length} caractères` : 'absente');
 const admins = ADMIN_EMAILS.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 const origins = ALLOWED_ORIGINS.split(',').map(s => s.trim()).filter(Boolean);
 const isAdmin = email => admins.includes(email);
