@@ -308,7 +308,7 @@
         <p class="lead" style="text-align:center">Votre messagerie s'est ouverte avec votre demande déjà rédigée, adressée à ${esc(SITE.devis.email_destinataire)}. Il vous suffit de l'envoyer.</p>
         <p class="hint" style="text-align:center">Rien ne s'est ouvert ? <a class="btn-link" href="${esc(mailHref)}">Réessayer</a>, ou copiez le texte ci-dessous et envoyez-le à ${esc(SITE.devis.email_destinataire)}.</p>
         <textarea class="mail-copy" id="mailCopy" readonly rows="10">${esc(mailText)}</textarea>
-        <div class="row-wrap" style="justify-content:center"><button class="btn btn-secondary" data-copy>Copier le texte</button><a class="btn btn-primary" href="#accueil">Retour à l'accueil</a></div>
+        <div class="row-wrap" style="justify-content:center"><button class="btn btn-secondary" data-mailcopy>Copier le texte</button><a class="btn btn-primary" href="#accueil">Retour à l'accueil</a></div>
         <p class="hint">Cette demande ne vous engage pas. La location ne commence qu'après validation de votre dossier et signature du contrat.</p></div></div>`;
     }
     const prog = ['Votre sélection', 'Votre entreprise', 'Vos coordonnées'].map((l, i) => `<div class="${i + 1 === step ? 'on' : i + 1 < step ? 'done' : ''}">${i + 1}. ${l}</div>`).join('');
@@ -349,56 +349,84 @@
   };
 
 
-  /* ---------- Mon compte ---------- */
-  let session = null, compteData = null, compteErr = '', reqOpen = null, viewAs = null;
-  try { session = sessionStorage.getItem('riingo-compte'); } catch (e) {}
+  /* ---------- Mon compte (API Riingo sur Render) ---------- */
+  let session = null, compteData = null, compteErr = '', compteInfo = '', viewAs = null, compteLoading = false;
+  try { session = localStorage.getItem('riingo-session'); } catch (e) {}
   const TYPES = [['panne', 'Signaler une panne'], ['ajout', 'Demander un appareil'], ['renouvellement', 'Préparer un renouvellement'], ['autre', 'Autre demande']];
   const TYPEL = Object.fromEntries(TYPES);
+  const DEVIS_ST = [['nouveau', 'Nouveau'], ['devis_envoye', 'Devis envoyé'], ['signe', 'Signé'], ['perdu', 'Perdu']];
   const ymFr = s => { if (!s) return ''; const m = /^(\d{4})-(\d{2})/.exec(s); if (!m) return ''; return ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][+m[2] - 1] + ' ' + m[1]; };
-  async function loadCompte() {
-    if (compteData) return compteData;
-    const r = await fetch('content/demo-compte.json'); if (!r.ok) throw new Error('absent');
-    compteData = await r.json(); return compteData;
+  const dFr = s => s ? new Date(String(s).length === 10 ? s + 'T12:00:00' : s).toLocaleDateString('fr-FR') : '';
+  const compteActif = () => !!(SITE.compte && SITE.compte.actif && SITE.compte.api);
+  const setSession = v => { session = v; try { v ? localStorage.setItem('riingo-session', v) : localStorage.removeItem('riingo-session'); } catch (e) {} };
+  async function api(path, opts = {}) {
+    const r = await fetch(SITE.compte.api + path, { ...opts, headers: { 'content-type': 'application/json', ...(session ? { authorization: 'Bearer ' + session } : {}), ...(opts.headers || {}) } });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) { setSession(null); compteData = null; }
+    if (!r.ok) throw new Error(j.erreur || 'Le serveur ne répond pas. Réessayez dans un instant.');
+    return j;
   }
-  const compteActif = () => !!(SITE.compte && SITE.compte.actif);
+  async function loadCompte(force) {
+    if (compteData && !force) return compteData;
+    compteData = await api('/espace'); return compteData;
+  }
+  async function refreshCompte() {
+    compteLoading = true; rerender();
+    try { await loadCompte(true); compteErr = ''; } catch (err) { compteErr = err.message; }
+    compteLoading = false; rerender();
+  }
+  const myKey = () => compteData && (compteData.admin ? viewAs : Object.keys(compteData.comptes)[0]);
   V.compte = () => {
     if (!compteActif()) return V.accueil();
-    const isAdmin = !!(session && compteData && (compteData.admins || []).includes(session));
-    if (isAdmin && !viewAs) {
-      const cs = Object.entries(compteData.comptes);
-      return `<div class="wrap" style="display:grid;gap:24px;padding-block:28px 72px">
-        <section class="acc-head"><div><p class="eyebrow on-pine">Espace Riingo · Administration</p><h1 class="h1-page mt8">Bonjour</h1><p class="mt8">${esc(session)}</p></div>
-          <div class="row-wrap">${compteData.parc_url ? `<a class="btn btn-primary" href="${esc(compteData.parc_url)}" target="_blank" rel="noopener">Ouvrir le parc</a>` : ''}</div></section>
-        <section class="panel"><div class="panel-head"><h2>Espaces clients</h2><span class="hint">Voir l'espace exactement comme le client le voit</span></div>
-          <div class="tbl-wrap"><table style="min-width:0"><thead><tr><th>Client</th><th>Contact</th><th class="r">Appareils</th><th class="r">Loyer HT</th><th></th></tr></thead><tbody>
-          ${cs.map(([em, c]) => `<tr><td><b>${esc(c.client.nom)}</b></td><td>${esc(c.client.contact_nom || '')}<br><span class="hint">${esc(em)}</span></td><td class="r">${c.appareils.length}</td><td class="r">${fmt(c.factures[0] ? c.factures[0].total_ht : c.appareils.reduce((s, x) => s + x.loyer_net_ht, 0))}</td><td class="r"><button class="btn btn-secondary btn-sm" data-viewas="${esc(em)}">Voir son espace</button></td></tr>`).join('')}
-          </tbody></table></div></section>
-        ${SITE.compte.source === 'demo' ? '<p class="notice">Aperçu : sur riingo.fr, le parc sera intégré ici même. Pour l\'instant, « Ouvrir le parc » ouvre ta page du parc sur claude.ai.</p>' : ''}
-        <p class="hint"><button class="btn-link" data-logout>Se déconnecter</button></p>
-      </div>`;
-    }
-    const acc = session && compteData && compteData.comptes[isAdmin ? viewAs : session];
-    if (!acc) {
+    if (compteLoading) return `<div class="wrap"><div class="panel login"><p class="eyebrow">Mon compte</p><h1 class="h1-page" style="font-size:1.6rem">Connexion en cours…</h1><p class="hint">Le premier accès peut prendre jusqu'à une minute, le temps que le serveur démarre.</p></div></div>`;
+    if (!session || !compteData) {
       return `<div class="wrap"><form class="panel login" id="loginForm" novalidate>
         <p class="eyebrow">Mon compte</p><h1 class="h1-page" style="font-size:1.9rem">Accédez à votre espace client</h1>
         <p class="hint">Saisissez l'adresse email professionnelle associée à votre contrat. Vous recevrez un lien de connexion, sans mot de passe.</p>
-        <div class="field"><label for="f-login">Email professionnel</label><input id="f-login" type="email" autocomplete="email" value="${esc(session || '')}"></div>
+        <div class="field"><label for="f-login">Email professionnel</label><input id="f-login" type="email" autocomplete="email"></div>
         ${compteErr ? `<p class="err-global">${esc(compteErr)}</p>` : ''}
-        <button class="btn btn-primary" type="submit">Recevoir mon lien de connexion</button>
-        ${SITE.compte && SITE.compte.source === 'demo' ? '<p class="notice">Aperçu : la connexion se fait directement avec l\'adresse d\'un compte existant, sans email envoyé.</p>' : ''}
+        ${compteInfo ? `<p class="notice">${esc(compteInfo)}</p>` : ''}
+        <button class="btn btn-primary" type="submit" id="loginBtn">Recevoir mon lien de connexion</button>
       </form></div>`;
     }
+    const D = compteData;
+    if (D.admin && !viewAs) {
+      const cs = Object.entries(D.comptes);
+      const dem = cs.flatMap(([id, c]) => c.demandes.map(x => ({ ...x, client: c.client.nom, cid: id, dev: c.appareils.find(a => a.id === x.appareil_id) })));
+      const open = dem.filter(x => x.statut !== 'traitee').length;
+      return `<div class="wrap" style="display:grid;gap:24px;padding-block:28px 72px">
+        <section class="acc-head"><div><p class="eyebrow on-pine">Espace Riingo · Administration</p><h1 class="h1-page mt8">Bonjour</h1><p class="mt8">${esc(D.email)}</p></div>
+          <div class="row-wrap"><button class="btn btn-primary" data-refresh>Actualiser</button><button class="btn btn-secondary" data-export>Exporter (sauvegarde)</button><label class="btn btn-secondary" style="cursor:pointer">Importer des données<input type="file" accept="application/json" id="importFile" hidden></label></div></section>
+        <section class="acc-kpis">
+          <div class="acc-kpi"><p class="eyebrow">Clients</p><p class="v">${cs.length}</p></div>
+          <div class="acc-kpi"><p class="eyebrow">Appareils en location</p><p class="v">${cs.reduce((s, [, c]) => s + c.appareils.length, 0)}</p></div>
+          <div class="acc-kpi"><p class="eyebrow">Demandes à traiter</p><p class="v">${open}</p></div>
+        </section>
+        <section class="panel"><div class="panel-head"><h2>Espaces clients</h2><span class="hint">Voir l'espace exactement comme le client le voit</span></div>
+          ${cs.length ? `<div class="tbl-wrap"><table style="min-width:0"><thead><tr><th>Client</th><th>Contact</th><th class="r">Appareils</th><th class="r">Loyer HT</th><th></th></tr></thead><tbody>
+          ${cs.map(([id, c]) => `<tr><td><b>${esc(c.client.nom)}</b></td><td>${esc(c.client.contact_nom || '')}<br><span class="hint">${esc(c.client.contact_email || '')}</span></td><td class="r">${c.appareils.length}</td><td class="r">${fmt(c.factures[0] ? c.factures[0].total_ht : c.appareils.reduce((s, x) => s + x.loyer_net_ht, 0))}</td><td class="r"><button class="btn btn-secondary btn-sm" data-viewas="${esc(id)}">Voir son espace</button></td></tr>`).join('')}
+          </tbody></table></div>` : '<div class="empty">Aucun client pour l\'instant. Utilisez « Importer des données » avec le fichier préparé par Claude.</div>'}</section>
+        <section class="panel"><div class="panel-head"><h2>Demandes des clients</h2></div>
+          ${dem.length ? `<div style="display:grid;gap:10px">${dem.map(x => `<div class="req-line"><div><b>${esc(x.client)} · ${esc(TYPEL[x.type] || x.type)}</b><small>${esc(x.message)}</small><small>${x.dev ? esc(x.dev.designation) + (x.dev.utilisateur ? ' · ' + esc(x.dev.utilisateur) : '') + ' · ' : ''}${esc(x.email || '')} · ${dFr(x.cree_le)}</small></div>
+            ${x.statut === 'traitee' ? `<button class="btn-link" data-dem="${x.id}" data-st="nouvelle">Rouvrir</button>` : `<button class="btn btn-secondary btn-sm" data-dem="${x.id}" data-st="traitee">Marquer traitée</button>`}</div>`).join('')}</div>` : '<div class="empty">Aucune demande.</div>'}</section>
+        ${D.devis && D.devis.length ? `<section class="panel"><div class="panel-head"><h2>Demandes de devis</h2></div><div style="display:grid;gap:10px">${D.devis.map(v => { const c = v.donnees.contact || {}, en = v.donnees.entreprise || {}; return `<div class="req-line"><div><b>${esc(en.raison_sociale || (c.prenom + ' ' + c.nom))}</b><small>${esc(c.email || '')} · ${esc(c.telephone || '')} · ${dFr(v.cree_le)}</small></div><select data-devis="${v.id}">${DEVIS_ST.map(([k, l]) => `<option value="${k}" ${v.statut === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`; }).join('')}</div></section>` : ''}
+        ${D.stock && D.stock.length ? `<section class="panel"><div class="panel-head"><h2>Hors location (stock, SAV, restitués)</h2></div><div class="tbl-wrap"><table style="min-width:0"><thead><tr><th>Appareil</th><th>N° de série</th><th>Statut</th></tr></thead><tbody>${D.stock.map(x => `<tr><td>${esc(x.designation)}</td><td>${esc(x.num_serie || '—')}</td><td>${esc(x.statut)}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
+        ${compteErr ? `<p class="err-global">${esc(compteErr)}</p>` : ''}
+        <p class="hint"><button class="btn-link" data-logout>Se déconnecter</button></p>
+      </div>`;
+    }
+    const acc = D.comptes[myKey()];
+    if (!acc) return `<div class="wrap"><div class="panel login"><p>Aucun espace client n'est associé à ce compte.</p><p class="hint"><button class="btn-link" data-logout>Se déconnecter</button></p></div></div>`;
     const k = acc.client, devs = acc.appareils.slice().sort((x, y) => (x.designation || '').localeCompare(y.designation || ''));
     const f0 = acc.factures[0], somme = devs.reduce((s, d) => s + d.loyer_net_ht, 0);
-    const debut = k.contrat_debut ? new Date(k.contrat_debut + 'T12:00:00').toLocaleDateString('fr-FR') : '';
     return `<div class="wrap" style="display:grid;gap:24px;padding-block:28px 72px">
-      ${isAdmin ? `<div class="notice row-between"><span>Vous voyez l'espace de ${esc(k.nom)} tel que le client le voit.</span><button class="btn-link" data-viewas="">Revenir à l'administration</button></div>` : ''}
+      ${D.admin ? `<div class="notice row-between"><span>Vous voyez l'espace de ${esc(k.nom)} tel que le client le voit.</span><button class="btn-link" data-viewas="">Revenir à l'administration</button></div>` : ''}
       <section class="acc-head"><div><p class="eyebrow on-pine">Mon compte</p><h1 class="h1-page mt8">${esc(k.nom)}</h1><p class="mt8">${esc(k.contact_nom || '')}${k.contact_email ? ' · ' + esc(k.contact_email) : ''}</p></div>
         <div class="row-wrap"><button class="btn btn-primary" data-areq="panne">Signaler une panne</button><button class="btn btn-secondary" data-areq="ajout">Demander un appareil</button><button class="btn btn-secondary" data-areq="renouvellement">Préparer un renouvellement</button></div></section>
       <section class="acc-kpis">
         <div class="acc-kpi"><p class="eyebrow">Appareils en location</p><p class="v">${devs.length}</p></div>
         <div class="acc-kpi"><p class="eyebrow">Loyer mensuel</p><p class="v">${fmt(f0 ? f0.total_ht : somme)}</p><p class="hint">HT${f0 ? ' · facture n° ' + esc(f0.numero) : ''}</p></div>
-        <div class="acc-kpi"><p class="eyebrow">Contrat</p><p class="v" style="font-size:1.3rem">${k.contrat_statut === 'en_cours' ? 'En cours' : '—'}</p><p class="hint">${debut ? 'depuis le ' + debut : ''}${k.contrat_fin ? ' · fin le ' + new Date(k.contrat_fin + 'T12:00:00').toLocaleDateString('fr-FR') : ''}</p></div>
+        <div class="acc-kpi"><p class="eyebrow">Contrat</p><p class="v" style="font-size:1.3rem">${k.contrat_statut === 'en_cours' ? 'En cours' : '—'}</p><p class="hint">${k.contrat_debut ? 'depuis le ' + dFr(k.contrat_debut) : ''}${k.contrat_fin ? ' · fin le ' + dFr(k.contrat_fin) : ''}</p></div>
       </section>
       <section class="panel"><div class="panel-head"><h2>Mes appareils</h2></div>
         <div class="acc-devs">${devs.map(d => `<article class="dev-card"><span class="who">${esc(d.utilisateur || 'Non attribué')}</span><b>${esc(d.designation)}</b>
@@ -411,14 +439,14 @@
           ${acc.factures.length ? `<div class="tbl-wrap"><table style="min-width:0"><thead><tr><th>Facture</th><th>Période</th><th class="r">HT</th><th class="r">TTC</th></tr></thead><tbody>${acc.factures.map(f => `<tr><td>N° ${esc(f.numero)}</td><td>${ymFr(f.periode)}</td><td class="r">${fmt(f.total_ht)}</td><td class="r">${fmt(f.total_ttc)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Aucune facture.</div>'}
         </div>
         <div class="panel"><div class="panel-head"><h2>Mes demandes</h2></div>
-          ${acc.demandes.length ? `<div style="display:grid;gap:10px">${acc.demandes.map(d => `<div class="req-line"><div><b>${esc(TYPEL[d.type] || d.type)}</b><small>${esc(d.message)}</small><small>${new Date(d.cree_le).toLocaleDateString('fr-FR')}</small></div><span class="${d.statut === 'traitee' ? 'tag-ok' : 'tag-wait'}">${d.statut === 'traitee' ? 'Traitée' : 'En cours'}</span></div>`).join('')}</div>` : '<div class="empty">Aucune demande pour le moment.</div>'}
+          ${acc.demandes.length ? `<div style="display:grid;gap:10px">${acc.demandes.map(d => `<div class="req-line"><div><b>${esc(TYPEL[d.type] || d.type)}</b><small>${esc(d.message)}</small><small>${dFr(d.cree_le)}</small></div><span class="${d.statut === 'traitee' ? 'tag-ok' : 'tag-wait'}">${d.statut === 'traitee' ? 'Traitée' : 'En cours'}</span></div>`).join('')}</div>` : '<div class="empty">Aucune demande pour le moment.</div>'}
         </div>
       </section>
       <p class="hint"><button class="btn-link" data-logout>Se déconnecter</button></p>
     </div>`;
   };
   function openAReq(type, dev) {
-    const acc = compteData.comptes[viewAs || session];
+    const acc = compteData.comptes[myKey()];
     const host = document.createElement('div'); host.id = 'areq';
     host.innerHTML = `<div class="modal-bg" data-aclose></div><form class="modal" id="areqForm" role="dialog" aria-modal="true" aria-label="Nouvelle demande" novalidate>
       <h2 style="font-size:1.4rem">Nouvelle demande</h2>
@@ -426,8 +454,7 @@
       <div class="field"><label for="a-dev">Appareil concerné</label><select id="a-dev"><option value="">Aucun en particulier</option>${acc.appareils.map(d => `<option value="${esc(d.id)}" ${d.id === dev ? 'selected' : ''}>${esc(d.designation)}${d.utilisateur ? ' · ' + esc(d.utilisateur) : ''}</option>`).join('')}</select></div>
       <div class="field"><label for="a-msg">Votre message</label><textarea id="a-msg" rows="5" placeholder="Décrivez le problème ou votre besoin"></textarea></div>
       <p class="err-global" id="a-err" hidden></p>
-      <div class="nav-row"><button type="button" class="btn btn-secondary" data-aclose>Annuler</button><button type="submit" class="btn btn-primary">Envoyer</button></div>
-      ${SITE.compte.source === 'demo' ? '<p class="hint">Aperçu : la demande s\'affiche dans « Mes demandes » mais n\'est pas transmise à Riingo.</p>' : ''}
+      <div class="nav-row"><button type="button" class="btn btn-secondary" data-aclose>Annuler</button><button type="submit" class="btn btn-primary" id="a-send">Envoyer</button></div>
     </form>`;
     document.body.appendChild(host); document.getElementById('a-msg').focus();
   }
@@ -435,7 +462,7 @@
 
   /* ---------- Routage ---------- */
   function route() {
-    const h = (location.hash || '#accueil').slice(1) || 'accueil';
+    const h = ((location.hash || '#accueil').slice(1) || 'accueil').split('?')[0];
     let key = h, arg = null;
     if (h.indexOf('produit-') === 0) { key = 'produit'; arg = h.slice(8); }
     if (!V[key]) key = 'accueil';
@@ -469,8 +496,11 @@
       if (d.areq) { openAReq(d.areq, d.adev); return; }
       if ('aclose' in d) { closeAReq(); return; }
       if (d.viewas !== undefined) { viewAs = d.viewas || null; route(); window.scrollTo(0, 0); return; }
-      if ('copy' in d) { const t = document.getElementById('mailCopy'); t.select(); try { navigator.clipboard.writeText(t.value); toast('Texte copié'); } catch (err) { document.execCommand('copy'); } return; }
-      if ('logout' in d) { session = null; viewAs = null; try { sessionStorage.removeItem('riingo-compte'); } catch (err) {} route(); return; }
+      if ('mailcopy' in d) { const t = document.getElementById('mailCopy'); t.select(); try { navigator.clipboard.writeText(t.value); toast('Texte copié'); } catch (err) { document.execCommand('copy'); } return; }
+      if ('logout' in d) { setSession(null); compteData = null; viewAs = null; compteInfo = ''; compteErr = ''; route(); return; }
+      if ('refresh' in d) { refreshCompte(); return; }
+      if ('export' in d) { api('/admin/export').then(j => { const b = new Blob([JSON.stringify(j, null, 2)], { type: 'application/json' }); const u = URL.createObjectURL(b); const l = document.createElement('a'); l.href = u; l.download = 'riingo-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json'; l.click(); URL.revokeObjectURL(u); }).catch(err => toast(esc(err.message))); return; }
+      if (d.dem) { api('/admin/demandes/' + d.dem, { method: 'PATCH', body: JSON.stringify({ statut: d.st }) }).then(() => refreshCompte()).catch(err => toast(esc(err.message))); return; }
       if (d.add) { addToCart(d.add, 1); toast(`${esc(byId(d.add).nom)} ajouté au devis <a href="#devis">Voir mon devis</a>`); }
       else if (d.pack) { const k = CAT.packs.find(x => x.id === d.pack); k.contenu.forEach(x => byId(x.produit) && addToCart(x.produit, x.quantite)); toast(`Pack ${esc(k.nom)} ajouté <a href="#devis">Voir mon devis</a>`); }
       else if (d.f) { filt[d.f] = d.v; rerender(); }
@@ -489,6 +519,8 @@
     document.addEventListener('click', e => { if (e.target.matches && e.target.matches('.modal-bg')) closeAReq(); });
     document.addEventListener('change', e => {
       const t = e.target;
+      if (t.dataset.devis) { api('/admin/devis/' + t.dataset.devis, { method: 'PATCH', body: JSON.stringify({ statut: t.value }) }).then(() => toast('Statut enregistré')).catch(err => toast(esc(err.message))); return; }
+      if (t.id === 'importFile' && t.files[0]) { t.files[0].text().then(txt => api('/admin/import', { method: 'POST', body: txt })).then(r => { toast(`Import terminé : ${r.clients} client(s), ${r.appareils} appareil(s), ${r.factures} facture(s)`); refreshCompte(); }).catch(err => toast(esc(err.message || 'Fichier invalide'))); return; }
       if (t.dataset.cqi) { collect(); cart[+t.dataset.cqi].q = Math.max(1, clampQ(t.value)); save(); rerender(); }
       else if (t.id === 'ppq') { ppQty[curProduct()] = Math.max(1, clampQ(t.value)); rerender(); }
       else if (t.dataset.cfg) { const c = cart[+t.dataset.cfg]; if (c) { c.config = t.value.trim(); save(); } }
@@ -496,15 +528,18 @@
     document.addEventListener('submit', async e => {
       if (e.target.id === 'loginForm') {
         e.preventDefault(); const em = document.getElementById('f-login').value.trim().toLowerCase();
-        try { const dta = await loadCompte(); if (dta.comptes[em] || (dta.admins || []).includes(em)) { session = em; viewAs = null; compteErr = ''; try { sessionStorage.setItem('riingo-compte', em); } catch (err) {} } else { compteErr = 'Aucun compte client n\'est associé à cette adresse. Écrivez-nous si vous pensez que c\'est une erreur.'; } }
-        catch (err) { compteErr = 'L\'espace client n\'est pas encore ouvert.'; }
-        route(); window.scrollTo(0, 0); return;
+        const btn = document.getElementById('loginBtn'); btn.disabled = true; btn.textContent = 'Envoi…';
+        try { await api('/auth/lien', { method: 'POST', body: JSON.stringify({ email: em }) }); compteErr = ''; compteInfo = `Si ${em} est associée à un compte Riingo, un lien de connexion vient de lui être envoyé. Pensez à vérifier vos courriers indésirables.`; }
+        catch (err) { compteInfo = ''; compteErr = err.message; }
+        route(); return;
       }
       if (e.target.id === 'areqForm') {
-        e.preventDefault(); const msg = document.getElementById('a-msg').value.trim();
-        if (!msg) { const er = document.getElementById('a-err'); er.hidden = false; er.textContent = 'Ajoutez un message.'; return; }
-        compteData.comptes[viewAs || session].demandes.unshift({ type: document.getElementById('a-type').value, appareil_id: document.getElementById('a-dev').value || null, message: msg, statut: 'nouvelle', cree_le: new Date().toISOString() });
-        closeAReq(); rerender(); toast('Demande enregistrée'); return;
+        e.preventDefault(); const msg = document.getElementById('a-msg').value.trim(); const er = document.getElementById('a-err');
+        if (!msg) { er.hidden = false; er.textContent = 'Ajoutez un message.'; return; }
+        const b = document.getElementById('a-send'); b.disabled = true; b.textContent = 'Envoi…';
+        try { await api('/demandes', { method: 'POST', body: JSON.stringify({ client_id: myKey(), type: document.getElementById('a-type').value, appareil_id: document.getElementById('a-dev').value || null, message: msg }) }); closeAReq(); toast('Demande envoyée à Riingo'); refreshCompte(); }
+        catch (err) { er.hidden = false; er.textContent = err.message; b.disabled = false; b.textContent = 'Envoyer'; }
+        return;
       }
       if (e.target.id !== 'qform') return;
       e.preventDefault(); collect();
@@ -540,8 +575,17 @@
       document.getElementById('demoBanner').hidden = SITE.devis.mode === 'mailto';
       const e = SITE.entreprise;
       document.getElementById('legalLine').textContent = `© ${new Date().getFullYear()} ${e.denomination} · ${e.forme_juridique} · ${e.rcs} · Loyers exprimés hors taxes`;
+      document.querySelectorAll('.acct-btn').forEach(b => b.hidden = !compteActif());
       bind(); updateCount();
-      if (session && compteActif()) loadCompte().catch(() => {}).then(() => route()); else route();
+      const jm = /[?&]jeton=([^&]+)/.exec(location.hash);
+      if (jm && compteActif()) {
+        compteLoading = true; history.replaceState(null, '', '#compte'); route();
+        api('/auth/verifier', { method: 'POST', body: JSON.stringify({ jeton: decodeURIComponent(jm[1]) }) })
+          .then(j => { setSession(j.session); return loadCompte(true); })
+          .catch(err => { compteErr = err.message; })
+          .then(() => { compteLoading = false; route(); });
+      } else if (session && compteActif()) { loadCompte().catch(err => { compteErr = err.message; }).then(() => route()); }
+      else route();
     })
     .catch(() => { app.innerHTML = '<div class="wrap page-head"><p class="lead">Le contenu du site n\'a pas pu être chargé. Rechargez la page.</p></div>'; });
 })();

@@ -120,7 +120,7 @@
   ],
   "compte": {
     "actif": false,
-    "source": "demo",
-    "_note": "Espace client désactivé pour la première mise en ligne (étape 2 : Supabase)."
+    "api": null,
+    "_note": "API Riingo sur Render. Mettre actif:true et api:URL du service une fois déployé."
   }
 }

@@ -1,0 +1,39 @@
+# Blueprint Render : API de l'espace client Riingo + base PostgreSQL.
+# Le site lui-même reste sur GitHub Pages (riingo.fr).
+services:
+  - type: web
+    name: riingo-api
+    runtime: node
+    region: frankfurt
+    plan: free
+    rootDir: server
+    buildCommand: npm install --omit=dev
+    startCommand: node index.js
+    healthCheckPath: /sante
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: riingo-db
+          property: connectionString
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: BREVO_API_KEY
+        sync: false
+      - key: ADMIN_EMAILS
+        value: riingo.group@gmail.com
+      - key: FRONT_URL
+        value: https://riingo.fr
+      - key: ALLOWED_ORIGINS
+        value: https://riingo.fr,https://www.riingo.fr,https://janasorten.github.io
+      - key: MAIL_FROM
+        value: contact@riingo.fr
+      - key: MAIL_REPLY_TO
+        value: riingo.group@gmail.com
+
+databases:
+  - name: riingo-db
+    region: frankfurt
+    plan: basic-256mb
+    databaseName: riingo
+    user: riingo
