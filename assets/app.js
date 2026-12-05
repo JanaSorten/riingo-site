@@ -257,13 +257,24 @@
   V.donnees = () => `${head('Informations légales', 'Données personnelles')}
     <div class="wrap legal prose" style="padding-bottom:72px">
       <h3>Responsable du traitement</h3><p>${esc(SITE.entreprise.denomination)}, ${esc(SITE.entreprise.forme_juridique)}, ${esc(SITE.entreprise.rcs)}. Contact : ${esc(SITE.entreprise.email)}.</p>
-      <h3>Demandes de devis</h3><p>Les informations saisies dans le formulaire de devis servent à étudier votre demande, vous adresser une proposition et préparer un éventuel contrat. Elles nous sont transmises par email via le service Web3Forms, puis enregistrées dans notre outil interne de suivi des clients. Durée de conservation : ${fill(SITE.rgpd.conservation_prospects)}.</p>
+      <h3>Demandes de devis</h3><p>Les informations saisies dans le formulaire de devis servent à étudier votre demande, vous adresser une proposition et préparer un éventuel contrat. Vous nous les envoyez par email depuis votre messagerie ; elles sont ensuite enregistrées dans notre outil interne de suivi des clients. Durée de conservation : ${fill(SITE.rgpd.conservation_prospects)}.</p>
       <h3>Informations commerciales</h3><p>Nous ne vous adressons nos actualités que si vous l'avez accepté en cochant la case prévue. Vous pouvez retirer cet accord à tout moment.</p>
       <h3>Vos droits</h3><p>Vous pouvez demander l'accès, la rectification ou la suppression de vos données en écrivant à ${esc(SITE.entreprise.email)}. Vous pouvez aussi saisir la CNIL.</p>
     </div>`;
 
   /* ---------- Devis ---------- */
-  let step = 1, form = {}, sent = null;
+  let step = 1, form = {}, sent = null, mailText = '', mailHref = '';
+  function devisTexte(d) {
+    const c = d.contact || {}, ent = d.entreprise || {};
+    const lignes = (d.panier || []).map(l => `- ${l.quantite} × ${l.appareil} (${l.etat})${l.configuration_souhaitee ? ' — configuration souhaitée : ' + l.configuration_souhaitee : ''}`).join('\n');
+    return ['Bonjour,', '', 'Je souhaite recevoir un devis de location pour :', lignes || '(à préciser)', '',
+      `Durée souhaitée : ${d.duree_souhaitee}`, d.message ? `Précisions : ${d.message}` : '', '',
+      `Entreprise : ${ent.raison_sociale || '-'}${ent.siret ? ' · SIRET ' + ent.siret : ''}`,
+      ent.effectif ? `Effectif : ${ent.effectif}` : '', ent.secteur ? `Secteur : ${ent.secteur}` : '', '',
+      `${c.prenom} ${c.nom}${c.fonction ? ' (' + c.fonction + ')' : ''}`, c.email, c.telephone || '', '',
+      `J'accepte de recevoir les informations commerciales de Riingo : ${d.accord_informations_commerciales ? 'oui' : 'non'}`
+    ].filter((x, i, arr) => !(x === '' && arr[i - 1] === '')).join('\n');
+  }
   const F2 = [['societe', 'Raison sociale', 'text', true], ['siret', 'SIRET', 'text', false, '14 chiffres, si votre entreprise est déjà immatriculée'], ['effectif', 'Nombre de salariés', 'select', false, null, ['1 à 5', '6 à 20', '21 à 50', 'Plus de 50']], ['secteur', 'Secteur d\'activité', 'text', false]];
   const F3 = [['prenom', 'Prénom', 'text', true], ['nom', 'Nom', 'text', true], ['email', 'Email professionnel', 'email', true], ['tel', 'Téléphone', 'tel', true], ['fonction', 'Fonction', 'select', false, null, ['Dirigeant', 'Finance', 'Office manager', 'Responsable informatique', 'Autre']]];
   const AUTO = { prenom: 'given-name', nom: 'family-name', email: 'email', tel: 'tel', societe: 'organization' };
@@ -291,14 +302,14 @@
   }
   V.devis = () => {
     if (step === 4) {
-      const demo = !(SITE.devis.endpoint && SITE.devis.access_key);
       return `<div class="wrap"><div class="panel success" style="margin-block:56px 72px">
         <span class="ico">${ICON.check}</span>
-        <h2>${demo ? 'Demande prête à être envoyée' : `Merci ${esc(form.prenom || '')}, votre demande est envoyée`}</h2>
-        <p class="lead" style="text-align:center">${demo ? 'Sur le site en ligne, cette demande sera envoyée par email à Riingo.' : 'Riingo étudie votre demande et revient vers vous par email avec un devis.'}</p>
-        <p class="hint">Cette demande ne vous engage pas. La location ne commence qu'après validation de votre dossier et signature du contrat.</p>
-        ${demo ? `<details class="sent"><summary>Données qui seront transmises à Riingo</summary><pre>${esc(JSON.stringify(sent, null, 2))}</pre></details>` : ''}
-        <div class="row-wrap" style="justify-content:center"><button class="btn btn-secondary" data-restart>Nouvelle demande</button><a class="btn btn-primary" href="#accueil">Retour à l'accueil</a></div></div></div>`;
+        <h2>Plus qu'une étape : envoyez l'email</h2>
+        <p class="lead" style="text-align:center">Votre messagerie s'est ouverte avec votre demande déjà rédigée, adressée à ${esc(SITE.devis.email_destinataire)}. Il vous suffit de l'envoyer.</p>
+        <p class="hint" style="text-align:center">Rien ne s'est ouvert ? <a class="btn-link" href="${esc(mailHref)}">Réessayer</a>, ou copiez le texte ci-dessous et envoyez-le à ${esc(SITE.devis.email_destinataire)}.</p>
+        <textarea class="mail-copy" id="mailCopy" readonly rows="10">${esc(mailText)}</textarea>
+        <div class="row-wrap" style="justify-content:center"><button class="btn btn-secondary" data-copy>Copier le texte</button><a class="btn btn-primary" href="#accueil">Retour à l'accueil</a></div>
+        <p class="hint">Cette demande ne vous engage pas. La location ne commence qu'après validation de votre dossier et signature du contrat.</p></div></div>`;
     }
     const prog = ['Votre sélection', 'Votre entreprise', 'Vos coordonnées'].map((l, i) => `<div class="${i + 1 === step ? 'on' : i + 1 < step ? 'done' : ''}">${i + 1}. ${l}</div>`).join('');
     let body = '';
@@ -458,6 +469,7 @@
       if (d.areq) { openAReq(d.areq, d.adev); return; }
       if ('aclose' in d) { closeAReq(); return; }
       if (d.viewas !== undefined) { viewAs = d.viewas || null; route(); window.scrollTo(0, 0); return; }
+      if ('copy' in d) { const t = document.getElementById('mailCopy'); t.select(); try { navigator.clipboard.writeText(t.value); toast('Texte copié'); } catch (err) { document.execCommand('copy'); } return; }
       if ('logout' in d) { session = null; viewAs = null; try { sessionStorage.removeItem('riingo-compte'); } catch (err) {} route(); return; }
       if (d.add) { addToCart(d.add, 1); toast(`${esc(byId(d.add).nom)} ajouté au devis <a href="#devis">Voir mon devis</a>`); }
       else if (d.pack) { const k = CAT.packs.find(x => x.id === d.pack); k.contenu.forEach(x => byId(x.produit) && addToCart(x.produit, x.quantite)); toast(`Pack ${esc(k.nom)} ajouté <a href="#devis">Voir mon devis</a>`); }
@@ -509,34 +521,12 @@
       if (bad.length) { const first = document.querySelector('.field.invalid input,.field.invalid select,.field.invalid textarea'); if (first) first.focus(); return; }
       if (step < 3) { step++; route(); window.scrollTo(0, 0); return; }
       sent = payload();
-      if (SITE.devis.endpoint && SITE.devis.access_key) {
-        const btn = document.getElementById('qsubmit'); btn.disabled = true; btn.textContent = 'Envoi…';
-        try {
-          const c = sent.contact || {}, ent = sent.entreprise || {};
-          const lignes = (sent.panier || []).map(l => `- ${l.quantite} × ${l.appareil} (${l.etat})${l.configuration_souhaitee ? ' — config. souhaitée : ' + l.configuration_souhaitee : ''}`).join('\n');
-          const body = {
-            access_key: SITE.devis.access_key,
-            subject: `Demande de devis — ${ent.raison_sociale || (c.prenom + ' ' + c.nom)}`,
-            from_name: 'Site Riingo', replyto: c.email, email: c.email, botcheck: '',
-            message: [
-              'APPAREILS', lignes || '(aucun appareil sélectionné)', '',
-              `Durée souhaitée : ${sent.duree_souhaitee}`,
-              sent.message ? `Message : ${sent.message}` : '', '',
-              'ENTREPRISE', `${ent.raison_sociale || '-'} · SIRET ${ent.siret || '-'}`, `Effectif : ${ent.effectif || '-'} · Secteur : ${ent.secteur || '-'}`, '',
-              'CONTACT', `${c.prenom} ${c.nom}${c.fonction ? ' (' + c.fonction + ')' : ''}`, `${c.email} · ${c.telephone || '-'}`, '',
-              `Accepte les informations commerciales : ${sent.accord_informations_commerciales ? 'oui' : 'non'}`
-            ].join('\n')
-          };
-          const r = await fetch(SITE.devis.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) });
-          const j = await r.json().catch(() => ({}));
-          if (!r.ok || j.success === false) throw new Error('HTTP ' + r.status);
-        } catch (err) {
-          btn.disabled = false; btn.textContent = 'Envoyer ma demande';
-          const m = document.getElementById('sendErr'); m.hidden = false;
-          m.textContent = `Votre demande n'a pas pu être envoyée. Réessayez dans un instant, ou écrivez-nous à ${SITE.entreprise.email}.`;
-          return;
-        }
-        cart = []; save();
+      mailText = devisTexte(sent);
+      if (SITE.devis.mode === 'mailto') {
+        const ent = sent.entreprise || {}, c = sent.contact || {};
+        const subj = `Demande de devis — ${ent.raison_sociale || (c.prenom + ' ' + c.nom)}`;
+        mailHref = `mailto:${SITE.devis.email_destinataire}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(mailText)}`;
+        window.location.href = mailHref;
       }
       step = 4; route(); window.scrollTo(0, 0);
     });
@@ -547,7 +537,7 @@
     .then(([s, c]) => {
       SITE = s; CAT = c;
       cart = cart.filter(l => byId(l.id));
-      document.getElementById('demoBanner').hidden = !!(SITE.devis.endpoint && SITE.devis.access_key);
+      document.getElementById('demoBanner').hidden = SITE.devis.mode === 'mailto';
       const e = SITE.entreprise;
       document.getElementById('legalLine').textContent = `© ${new Date().getFullYear()} ${e.denomination} · ${e.forme_juridique} · ${e.rcs} · Loyers exprimés hors taxes`;
       bind(); updateCount();

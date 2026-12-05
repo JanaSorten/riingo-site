@@ -356,3 +356,4 @@ button:disabled{opacity:.6;cursor:wait}
 .dev-card .foot .num{white-space:nowrap}
 .dev-card .foot .btn-link{font-size:.88rem;white-space:nowrap}
 .acct-btn{white-space:nowrap}
+.mail-copy{width:100%;margin:16px 0;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font:.9rem/1.5 var(--f-body);color:var(--ink);resize:vertical}

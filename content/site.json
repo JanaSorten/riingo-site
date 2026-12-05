@@ -64,15 +64,14 @@
     }
   ],
   "devis": {
-    "endpoint": "https://api.web3forms.com/submit",
     "durees_proposees": [
       "36 mois",
       "24 mois",
       "12 mois",
       "Je ne sais pas encore"
     ],
-    "access_key": null,
-    "email_destinataire": "riingo.group@gmail.com"
+    "email_destinataire": "riingo.group@gmail.com",
+    "mode": "mailto"
   },
   "rgpd": {
     "conservation_prospects": "3 ans à compter du dernier contact"
