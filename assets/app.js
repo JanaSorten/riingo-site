@@ -81,7 +81,7 @@
     const tot = items.reduce((s, [p, q]) => s + (p.prix_mensuel_ht || 0) * q, 0);
     return `<article class="pack ${k.mis_en_avant ? 'feat' : ''}">
       <div><p class="eyebrow">${k.mis_en_avant ? 'Le plus demandé' : 'Pack'}</p><h3 class="mt8" style="font-size:1.4rem">${esc(k.nom)}</h3><p class="who mt8">${esc(k.pour)}</p></div>
-      <ul>${items.map(([p, q]) => `<li><span>${q > 1 ? q + ' × ' : ''}${esc(fullName(p))}</span><span class="hint">${ETAT[p.etat]}</span></li>`).join('')}</ul>
+      <ul>${items.map(([p, q]) => `<li><a class="pack-item" href="#produit-${p.id}">${q > 1 ? q + ' × ' : ''}${esc(fullName(p))}</a><span class="hint">${ETAT[p.etat]}</span></li>`).join('')}</ul>
       <div class="foot"><div>${priced ? priceHTML({ prix_mensuel_ht: tot }) : '<div class="price"><span class="amt">Sur devis</span></div>'}</div><button class="btn btn-primary btn-sm" data-pack="${k.id}">Ajouter ce pack</button></div>
     </article>`;
   }
@@ -94,13 +94,13 @@
     <div><span class="ico">${ICON.cash}</span><b>Un loyer mensuel</b><p>Vous louez le matériel au lieu de l'acheter. Le loyer est prélevé chaque mois par SEPA.</p></div>
     <div><span class="ico">${ICON.list}</span><b>Une gamme courte</b><p>Des appareils récents choisis pour un usage professionnel, en neuf ou en reconditionné.</p></div>
     <div><span class="ico">${ICON.wrench}</span><b>Un suivi en cas de panne</b><p>Nous organisons le diagnostic et la réparation avec ${esc(SITE.sav.partenaire_affiche)}.</p></div>
-    <div><span class="ico">${ICON.swap}</span><b>Une fin de contrat simple</b><p>Vous restituez le matériel ou vous passez à des modèles plus récents.</p></div>
+    <div><span class="ico">${ICON.swap}</span><b>Une fin de contrat simple</b><p>Vous restituez le matériel, vous passez à des modèles plus récents ou vous nous demandez une proposition de rachat.</p></div>
   </div>`;
   const stepsHTML = () => `<div class="steps">
     <div class="step"><h3>Vous composez votre demande</h3><p>Ajoutez des appareils ou un pack à votre devis, ou décrivez simplement votre besoin.</p></div>
     <div class="step"><h3>Riingo étudie votre dossier</h3><p>Nous vérifions votre besoin et votre dossier, puis nous vous adressons un devis.</p></div>
     <div class="step"><h3>Vous signez le contrat</h3><p>Contrat de location et mandat de prélèvement SEPA, puis livraison du matériel.</p></div>
-    <div class="step"><h3>Fin de contrat</h3><p>Vous restituez le matériel ou vous le renouvelez par des modèles plus récents.</p></div>
+    <div class="step"><h3>Fin de contrat</h3><p>Vous restituez le matériel, vous le renouvelez par des modèles plus récents ou vous nous demandez une proposition de rachat.</p></div>
   </div>`;
 
   /* ---------- Vues ---------- */
@@ -191,7 +191,7 @@
         <h3 class="mt24">Avec votre location</h3>
         <ul class="incl-list mt16">
           <li><div>Suivi en cas de panne <span>· diagnostic et réparation avec notre atelier partenaire, selon votre contrat</span></div></li>
-          <li><div>Restitution ou renouvellement en fin de contrat</div></li>
+          <li><div>En fin de contrat <span>· restitution, renouvellement ou proposition de rachat</span></div></li>
           ${SITE.assurance.disponible ? `<li class="opt"><div>Assurance casse et vol <span>· en option</span></div></li>` : ''}
         </ul>
         <p class="hint mt16"><a href="#services">Panne, casse, vol : ce qui est prévu</a></p>
@@ -233,7 +233,7 @@
 
   V.contact = () => `${head('Contact', 'Écrivez-nous')}
     <div class="wrap"><div class="fgrid" style="gap:20px;padding-bottom:72px">
-      <div class="panel"><h3>Par email</h3><p class="mt8">${emailHTML()}</p>${SITE.entreprise.telephone ? `<p class="mt8">${esc(SITE.entreprise.telephone)}</p>` : ''}</div>
+      <div class="panel"><h3>Par email</h3><p class="mt8">${emailHTML()}</p>${SITE.entreprise.telephone ? `<p class="mt8"><a href="tel:${esc(SITE.entreprise.telephone.replace(/\s/g, ''))}">${esc(SITE.entreprise.telephone)}</a></p>` : ''}</div>
       <div class="panel"><h3>Pour un devis</h3><p class="hint mt8">Le formulaire de devis nous transmet directement votre sélection et vos coordonnées.</p><a class="btn btn-primary btn-sm mt16" href="#devis">Demander un devis</a></div>
     </div></div>`;
 
@@ -259,7 +259,7 @@
       <h3>Responsable du traitement</h3><p>${esc(SITE.entreprise.denomination)}, ${esc(SITE.entreprise.forme_juridique)}, ${esc(SITE.entreprise.rcs)}. Contact : ${esc(SITE.entreprise.email)}.</p>
       <h3>Demandes de devis</h3><p>Les informations saisies dans le formulaire de devis servent à étudier votre demande, vous adresser une proposition et préparer un éventuel contrat. Vous nous les envoyez par email depuis votre messagerie ; elles sont ensuite enregistrées dans notre outil interne de suivi des clients. Durée de conservation : ${fill(SITE.rgpd.conservation_prospects)}.</p>
       <h3>Espace client</h3><p>Pour les clients sous contrat, l'espace « Mon compte » présente les appareils loués, le contrat, les factures et les demandes. Ces informations, ainsi que l'adresse email de connexion et l'historique des demandes, sont conservées pendant la durée du contrat puis le temps des obligations légales (comptables notamment). La connexion se fait par lien ou code envoyé par email, sans mot de passe.</p>
-      <h3>Sous-traitants</h3><p>Le site est hébergé par GitHub, Inc. (GitHub Pages). Les données de l'espace client sont hébergées par Render Services, Inc., sur des serveurs situés à Francfort (Allemagne). Les emails de connexion et de notification sont envoyés par Brevo (Sendinblue SAS, France). Ces prestataires agissent pour le compte de Riingo et uniquement pour ces finalités.</p>
+      <h3>Sous-traitants</h3><p>Le site est hébergé par GitHub, Inc. (GitHub Pages). Les données de l'espace client sont hébergées par Render Services, Inc., sur des serveurs situés à Francfort (Allemagne). Les emails de connexion et de notification sont envoyés par Brevo (Sendinblue SAS, France). Lorsque vous saisissez un SIRET dans le formulaire de devis, il est vérifié auprès de l'API publique Recherche d'entreprises (data.gouv.fr) ; seul le numéro saisi lui est transmis. Ces prestataires agissent pour le compte de Riingo et uniquement pour ces finalités.</p>
       <h3>Informations commerciales</h3><p>Nous ne vous adressons nos actualités que si vous l'avez accepté en cochant la case prévue. Vous pouvez retirer cet accord à tout moment.</p>
       <h3>Vos droits</h3><p>Vous pouvez demander l'accès, la rectification ou la suppression de vos données en écrivant à ${esc(SITE.entreprise.email)}. Vous pouvez aussi saisir la CNIL.</p>
     </div>`;
@@ -277,7 +277,36 @@
       `J'accepte de recevoir les informations commerciales de Riingo : ${d.accord_informations_commerciales ? 'oui' : 'non'}`
     ].filter((x, i, arr) => !(x === '' && arr[i - 1] === '')).join('\n');
   }
-  const F2 = [['societe', 'Raison sociale', 'text', true], ['siret', 'SIRET', 'text', false, '14 chiffres, si votre entreprise est déjà immatriculée'], ['effectif', 'Nombre de salariés', 'select', false, null, ['1 à 5', '6 à 20', '21 à 50', 'Plus de 50']], ['secteur', 'Secteur d\'activité', 'text', false]];
+  // SIRET : 14 chiffres + clé de Luhn (exception La Poste), puis recherche dans le répertoire public des entreprises
+  const siretValide = s => {
+    s = String(s || '').replace(/\s/g, '');
+    if (!/^\d{14}$/.test(s)) return false;
+    if (s.startsWith('356000000')) return s.split('').reduce((t, c) => t + +c, 0) % 5 === 0;
+    let sum = 0;
+    for (let i = 0; i < 14; i++) { let d = +s[13 - i]; if (i % 2) { d *= 2; if (d > 9) d -= 9; } sum += d; }
+    return sum % 10 === 0;
+  };
+  let siretInfo = '';
+  async function chercheSiret(s) {
+    const box = () => document.getElementById('siretInfo');
+    s = s.replace(/\s/g, '');
+    if (!siretValide(s)) { siretInfo = ''; if (box()) box().textContent = ''; return; }
+    siretInfo = 'Recherche de l\'entreprise…'; if (box()) box().textContent = siretInfo;
+    try {
+      const r = await fetch('https://recherche-entreprises.api.gouv.fr/search?q=' + s + '&page=1&per_page=1');
+      const d = await r.json(); const x = d.results && d.results[0];
+      const etab = x && (x.matching_etablissements || []).find(e => e.siret === s);
+      if (!x || !etab) siretInfo = 'SIRET introuvable dans le répertoire des entreprises. Vérifiez-le ; vous pouvez tout de même continuer.';
+      else {
+        const ferme = x.etat_administratif === 'C' || etab.etat_administratif === 'F';
+        siretInfo = (ferme ? '⚠ Établissement fermé : ' : '✓ ') + (x.nom_raison_sociale || x.nom_complet) + (etab.libelle_commune ? ' · ' + etab.libelle_commune : '');
+        const soc = document.getElementById('f-societe');
+        if (soc && !soc.value.trim()) { soc.value = x.nom_raison_sociale || x.nom_complet; form.societe = soc.value; }
+      }
+    } catch (e) { siretInfo = ''; }
+    if (box()) box().textContent = siretInfo;
+  }
+  const F2 = [['societe', 'Raison sociale', 'text', true], ['siret', 'SIRET', 'text', false, '14 chiffres, si votre entreprise est déjà immatriculée'], ['effectif', 'Nombre de salariés', 'select', false, null, ['Indépendant / sans salarié', '1 à 5', '6 à 20', '21 à 50', 'Plus de 50']], ['secteur', 'Secteur d\'activité', 'text', false]];
   const F3 = [['prenom', 'Prénom', 'text', true], ['nom', 'Nom', 'text', true], ['email', 'Email professionnel', 'email', true], ['tel', 'Téléphone', 'tel', true], ['fonction', 'Fonction', 'select', false, null, ['Dirigeant', 'Finance', 'Office manager', 'Responsable informatique', 'Autre']]];
   const AUTO = { prenom: 'given-name', nom: 'family-name', email: 'email', tel: 'tel', societe: 'organization' };
   function fieldHTML([k, l, t, req, hint, opts]) {
@@ -285,8 +314,8 @@
     const input = t === 'select'
       ? `<select id="f-${k}" name="${k}"><option value="">Choisir…</option>${opts.map(o => `<option ${form[k] === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`
       : `<input id="f-${k}" name="${k}" type="${t}" value="${v}" autocomplete="${AUTO[k] || 'off'}">`;
-    const err = k === 'siret' ? 'Le SIRET compte 14 chiffres.' : k === 'email' ? 'Indiquez une adresse email valide.' : 'Ce champ est nécessaire pour étudier votre demande.';
-    return `<div class="field" data-k="${k}"><label for="f-${k}">${l}${req ? '' : ' <span class="opt">(facultatif)</span>'}</label>${input}${hint ? `<span class="hint">${hint}</span>` : ''}<span class="err">${err}</span></div>`;
+    const err = k === 'siret' ? 'Ce SIRET n\'est pas valide : vérifiez les 14 chiffres.' : k === 'email' ? 'Indiquez une adresse email valide.' : 'Ce champ est nécessaire pour étudier votre demande.';
+    return `<div class="field" data-k="${k}"><label for="f-${k}">${l}${req ? '' : ' <span class="opt">(facultatif)</span>'}</label>${input}${hint ? `<span class="hint">${hint}</span>` : ''}${k === 'siret' ? `<span class="hint siret-info" id="siretInfo">${siretInfo}</span>` : ''}<span class="err">${err}</span></div>`;
   }
   function payload() {
     return {
@@ -354,7 +383,10 @@
   /* ---------- Mon compte (API Riingo sur Render) ---------- */
   let loginEmail = '', session = null, compteData = null, compteErr = '', compteInfo = '', viewAs = null, compteLoading = false;
   try { session = localStorage.getItem('riingo-session'); } catch (e) {}
-  const TYPES = [['panne', 'Signaler une panne'], ['ajout', 'Demander un appareil'], ['renouvellement', 'Préparer un renouvellement'], ['autre', 'Autre demande']];
+  const TYPES = [['panne', 'Signaler une panne'], ['casse', 'Déclarer une casse'], ['vol', 'Déclarer un vol'], ['perte', 'Déclarer une perte'], ['ajout', 'Demander un appareil'], ['renouvellement', 'Préparer un renouvellement'], ['restitution', 'Organiser une restitution'], ['autre', 'Autre demande']];
+  const STATUT = { en_location: 'En location', en_stock: 'En stock', sav: 'En SAV', restitue: 'Restitué', vendu: 'Vendu', a_verifier: 'À vérifier' };
+  const finProche = f => { if (!f) return false; const m = /^(\d{4})-(\d{2})/.exec(f); if (!m) return false; const fin = new Date(+m[1], +m[2], 0), now = new Date(); return (fin - now) / 864e5 <= 90; };
+  let devFiltre = { qui: '', cat: '' };
   const TYPEL = Object.fromEntries(TYPES);
   const DEVIS_ST = [['nouveau', 'Nouveau'], ['devis_envoye', 'Devis envoyé'], ['signe', 'Signé'], ['perdu', 'Perdu']];
   const ymFr = s => { if (!s) return ''; const m = /^(\d{4})-(\d{2})/.exec(s); if (!m) return ''; return ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][+m[2] - 1] + ' ' + m[1]; };
@@ -409,15 +441,19 @@
           <div class="acc-kpi"><p class="eyebrow">Appareils en location</p><p class="v">${cs.reduce((s, [, c]) => s + c.appareils.length, 0)}</p></div>
           <div class="acc-kpi"><p class="eyebrow">Demandes à traiter</p><p class="v">${open}</p></div>
         </section>
+        <section class="acc-kpis">
+          ${['en_stock', 'sav', 'restitue'].map(s => `<div class="acc-kpi"><p class="eyebrow">${STATUT[s]}</p><p class="v">${(D.stock || []).filter(x => x.statut === s).length}</p></div>`).join('')}
+        </section>
+        ${(() => { const ech = cs.flatMap(([id, c]) => c.appareils.filter(a => finProche(a.fin)).map(a => ({ ...a, client: c.client.nom }))); return ech.length ? `<section class="panel"><div class="panel-head"><h2>Échéances à venir</h2><span class="hint">Fins de location dans les 3 prochains mois</span></div><div class="tbl-wrap"><table style="min-width:0"><thead><tr><th>Client</th><th>Appareil</th><th>Utilisateur</th><th>Fin prévue</th></tr></thead><tbody>${ech.map(a => `<tr><td>${esc(a.client)}</td><td>${esc(a.designation)}</td><td>${esc(a.utilisateur || '—')}</td><td>${ymFr(a.fin)}</td></tr>`).join('')}</tbody></table></div></section>` : ''; })()}
         <section class="panel"><div class="panel-head"><h2>Espaces clients</h2><span class="hint">Voir l'espace exactement comme le client le voit</span></div>
           ${cs.length ? `<div class="tbl-wrap"><table style="min-width:0"><thead><tr><th>Client</th><th>Contact</th><th class="r">Appareils</th><th class="r">Loyer HT</th><th></th></tr></thead><tbody>
           ${cs.map(([id, c]) => `<tr><td><b>${esc(c.client.nom)}</b></td><td>${esc(c.client.contact_nom || '')}<br><span class="hint">${esc(c.client.contact_email || '')}</span></td><td class="r">${c.appareils.length}</td><td class="r">${fmt(c.factures[0] ? c.factures[0].total_ht : c.appareils.reduce((s, x) => s + x.loyer_net_ht, 0))}</td><td class="r"><button class="btn btn-secondary btn-sm" data-viewas="${esc(id)}">Voir son espace</button></td></tr>`).join('')}
           </tbody></table></div>` : '<div class="empty">Aucun client pour l\'instant. Utilisez « Importer des données » avec le fichier préparé par Claude.</div>'}</section>
         <section class="panel"><div class="panel-head"><h2>Demandes des clients</h2></div>
-          ${dem.length ? `<div style="display:grid;gap:10px">${dem.map(x => `<div class="req-line"><div><b>${esc(x.client)} · ${esc(TYPEL[x.type] || x.type)}</b><small>${esc(x.message)}</small><small>${x.dev ? esc(x.dev.designation) + (x.dev.utilisateur ? ' · ' + esc(x.dev.utilisateur) : '') + ' · ' : ''}${esc(x.email || '')} · ${dFr(x.cree_le)}</small></div>
+          ${dem.length ? `<div style="display:grid;gap:10px">${dem.map(x => `<div class="req-line"><div><b>${x.urgence === 'urgente' ? '<span class="tag-urg">Urgent</span> ' : ''}${esc(x.client)} · ${esc(TYPEL[x.type] || x.type)}</b><small>${esc(x.message)}</small><small>${x.dev ? esc(x.dev.designation) + (x.dev.utilisateur ? ' · ' + esc(x.dev.utilisateur) : '') + ' · ' : ''}${esc(x.email || '')} · ${dFr(x.cree_le)}</small></div>
             ${x.statut === 'traitee' ? `<button class="btn-link" data-dem="${x.id}" data-st="nouvelle">Rouvrir</button>` : `<button class="btn btn-secondary btn-sm" data-dem="${x.id}" data-st="traitee">Marquer traitée</button>`}</div>`).join('')}</div>` : '<div class="empty">Aucune demande.</div>'}</section>
         ${D.devis && D.devis.length ? `<section class="panel"><div class="panel-head"><h2>Demandes de devis</h2></div><div style="display:grid;gap:10px">${D.devis.map(v => { const c = v.donnees.contact || {}, en = v.donnees.entreprise || {}; return `<div class="req-line"><div><b>${esc(en.raison_sociale || (c.prenom + ' ' + c.nom))}</b><small>${esc(c.email || '')} · ${esc(c.telephone || '')} · ${dFr(v.cree_le)}</small></div><select data-devis="${v.id}">${DEVIS_ST.map(([k, l]) => `<option value="${k}" ${v.statut === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`; }).join('')}</div></section>` : ''}
-        ${D.stock && D.stock.length ? `<section class="panel"><div class="panel-head"><h2>Hors location (stock, SAV, restitués)</h2></div><div class="tbl-wrap"><table style="min-width:0"><thead><tr><th>Appareil</th><th>N° de série</th><th>Statut</th></tr></thead><tbody>${D.stock.map(x => `<tr><td>${esc(x.designation)}</td><td>${esc(x.num_serie || '—')}</td><td>${esc(x.statut)}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
+        ${D.stock && D.stock.length ? `<section class="panel"><div class="panel-head"><h2>Hors location (stock, SAV, restitués)</h2></div><div class="tbl-wrap"><table style="min-width:0"><thead><tr><th>Appareil</th><th>N° de série</th><th>Statut</th></tr></thead><tbody>${D.stock.map(x => `<tr><td>${esc(x.designation)}${x.etat ? ` <span class="hint">· ${x.etat === 'reconditionne' ? 'reconditionné' : 'neuf'}</span>` : ''}</td><td>${esc(x.num_serie || 'à relever')}</td><td>${STATUT[x.statut] || esc(x.statut)}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
         ${compteErr ? `<p class="err-global">${esc(compteErr)}</p>` : ''}
         <p class="hint"><button class="btn-link" data-logout>Se déconnecter</button></p>
       </div>`;
@@ -435,10 +471,13 @@
         <div class="acc-kpi"><p class="eyebrow">Loyer mensuel</p><p class="v">${fmt(f0 ? f0.total_ht : somme)}</p><p class="hint">HT${f0 ? ' · facture n° ' + esc(f0.numero) : ''}</p></div>
         <div class="acc-kpi"><p class="eyebrow">Contrat</p><p class="v" style="font-size:1.3rem">${k.contrat_statut === 'en_cours' ? 'En cours' : '—'}</p><p class="hint">${k.contrat_debut ? 'depuis le ' + dFr(k.contrat_debut) : ''}${k.contrat_fin ? ' · fin le ' + dFr(k.contrat_fin) : ''}</p></div>
       </section>
-      <section class="panel"><div class="panel-head"><h2>Mes appareils</h2></div>
-        <div class="acc-devs">${devs.map(d => `<article class="dev-card"><span class="who">${esc(d.utilisateur || 'Non attribué')}</span><b>${esc(d.designation)}</b>
+      <section class="panel"><div class="panel-head"><h2>Mes appareils</h2>
+          <div class="row-wrap"><select data-dfilter="qui" aria-label="Filtrer par collaborateur"><option value="">Tous les collaborateurs</option>${[...new Set(devs.map(d => d.utilisateur || 'Non attribué'))].sort().map(u => `<option ${devFiltre.qui === u ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select>
+          <select data-dfilter="cat" aria-label="Filtrer par type"><option value="">Tous les types</option>${[...new Set(devs.map(d => d.categorie).filter(Boolean))].sort().map(c => `<option ${devFiltre.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+          <button class="btn btn-secondary btn-sm" data-csv>Exporter (CSV)</button></div></div>
+        <div class="acc-devs">${devs.filter(d => (!devFiltre.qui || (d.utilisateur || 'Non attribué') === devFiltre.qui) && (!devFiltre.cat || d.categorie === devFiltre.cat)).map(d => `<article class="dev-card"><span class="who">${esc(d.utilisateur || 'Non attribué')}</span><b>${esc(d.designation)}</b>
           <span class="meta">${d.etat === 'reconditionne' ? 'Reconditionné' : 'Neuf'}${d.debut ? ' · depuis ' + ymFr(d.debut) : ''}</span>
-          <span class="meta">N° de série : ${d.num_serie ? esc(d.num_serie) : 'en cours de relevé'}</span>
+          <span class="meta">N° de série : ${d.num_serie ? esc(d.num_serie) : 'en cours de relevé'}</span>${d.fin ? `<span class="meta${finProche(d.fin) ? ' warn' : ''}">Fin de location prévue : ${ymFr(d.fin)}</span>` : ''}
           <div class="foot"><span class="num">${d.offert ? '<span class="tag-ok">Offert</span>' : fmt(d.loyer_net_ht) + ' HT/mois'}</span><button class="btn-link" data-areq="panne" data-adev="${esc(d.id)}">Signaler une panne</button></div></article>`).join('') || '<div class="empty">Aucun appareil en location.</div>'}</div>
       </section>
       <section class="acc-two">
@@ -446,7 +485,7 @@
           ${acc.factures.length ? `<div class="tbl-wrap"><table style="min-width:0"><thead><tr><th>Facture</th><th>Période</th><th class="r">HT</th><th class="r">TTC</th></tr></thead><tbody>${acc.factures.map(f => `<tr><td>N° ${esc(f.numero)}</td><td>${ymFr(f.periode)}</td><td class="r">${fmt(f.total_ht)}</td><td class="r">${fmt(f.total_ttc)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Aucune facture.</div>'}
         </div>
         <div class="panel"><div class="panel-head"><h2>Mes demandes</h2></div>
-          ${acc.demandes.length ? `<div style="display:grid;gap:10px">${acc.demandes.map(d => `<div class="req-line"><div><b>${esc(TYPEL[d.type] || d.type)}</b><small>${esc(d.message)}</small><small>${dFr(d.cree_le)}</small></div><span class="${d.statut === 'traitee' ? 'tag-ok' : 'tag-wait'}">${d.statut === 'traitee' ? 'Traitée' : 'En cours'}</span></div>`).join('')}</div>` : '<div class="empty">Aucune demande pour le moment.</div>'}
+          ${acc.demandes.length ? `<div style="display:grid;gap:10px">${acc.demandes.map(d => `<div class="req-line"><div><b>${d.urgence === 'urgente' ? '<span class="tag-urg">Urgent</span> ' : ''}${esc(TYPEL[d.type] || d.type)}</b><small>${esc(d.message)}</small><small>${dFr(d.cree_le)}</small></div><span class="${d.statut === 'traitee' ? 'tag-ok' : 'tag-wait'}">${d.statut === 'traitee' ? 'Traitée' : 'En cours'}</span></div>`).join('')}</div>` : '<div class="empty">Aucune demande pour le moment.</div>'}
         </div>
       </section>
       <p class="hint"><button class="btn-link" data-logout>Se déconnecter</button></p>
@@ -459,6 +498,8 @@
       <h2 style="font-size:1.4rem">Nouvelle demande</h2>
       <div class="field"><label for="a-type">Type de demande</label><select id="a-type">${TYPES.map(([t, l]) => `<option value="${t}" ${t === type ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div class="field"><label for="a-dev">Appareil concerné</label><select id="a-dev"><option value="">Aucun en particulier</option>${acc.appareils.map(d => `<option value="${esc(d.id)}" ${d.id === dev ? 'selected' : ''}>${esc(d.designation)}${d.utilisateur ? ' · ' + esc(d.utilisateur) : ''}</option>`).join('')}</select></div>
+      <div class="field"><label for="a-urg">Urgence</label><select id="a-urg"><option value="normale">Normale</option><option value="urgente">Urgente : le collaborateur ne peut plus travailler</option></select></div>
+      <p class="hint" id="a-note"></p>
       <div class="field"><label for="a-msg">Votre message</label><textarea id="a-msg" rows="5" placeholder="Décrivez le problème ou votre besoin"></textarea></div>
       <p class="err-global" id="a-err" hidden></p>
       <div class="nav-row"><button type="button" class="btn btn-secondary" data-aclose>Annuler</button><button type="submit" class="btn btn-primary" id="a-send">Envoyer</button></div>
@@ -506,6 +547,9 @@
       if ('mailcopy' in d) { const t = document.getElementById('mailCopy'); t.select(); try { navigator.clipboard.writeText(t.value); toast('Texte copié'); } catch (err) { document.execCommand('copy'); } return; }
       if ('logout' in d) { setSession(null); compteData = null; viewAs = null; compteInfo = ''; compteErr = ''; route(); return; }
       if ('refresh' in d) { refreshCompte(); return; }
+      if ('csv' in d) { const acc = compteData.comptes[myKey()]; const cols = ['Appareil', 'Type', 'État', 'Utilisateur', 'N° de série', 'Début', 'Fin prévue', 'Loyer HT/mois']; const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+        const rows = acc.appareils.map(x => [x.designation, x.categorie, x.etat === 'reconditionne' ? 'Reconditionné' : 'Neuf', x.utilisateur, x.num_serie, x.debut, x.fin, x.offert ? 'Offert' : String(x.loyer_net_ht).replace('.', ',')].map(q).join(';'));
+        const b = new Blob(['\ufeff' + [cols.map(q).join(';'), ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8' }); const u = URL.createObjectURL(b); const l = document.createElement('a'); l.href = u; l.download = 'appareils-' + acc.client.nom.toLowerCase().replace(/\W+/g, '-') + '.csv'; l.click(); URL.revokeObjectURL(u); return; }
       if ('export' in d) { api('/admin/export').then(j => { const b = new Blob([JSON.stringify(j, null, 2)], { type: 'application/json' }); const u = URL.createObjectURL(b); const l = document.createElement('a'); l.href = u; l.download = 'riingo-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json'; l.click(); URL.revokeObjectURL(u); }).catch(err => toast(esc(err.message))); return; }
       if (d.dem) { api('/admin/demandes/' + d.dem, { method: 'PATCH', body: JSON.stringify({ statut: d.st }) }).then(() => refreshCompte()).catch(err => toast(esc(err.message))); return; }
       if (d.add) { addToCart(d.add, 1); toast(`${esc(byId(d.add).nom)} ajouté au devis <a href="#devis">Voir mon devis</a>`); }
@@ -525,6 +569,9 @@
     });
     document.addEventListener('click', e => { if (e.target.matches && e.target.matches('.modal-bg')) closeAReq(); });
     document.addEventListener('change', e => {
+      if (e.target.id === 'f-siret') chercheSiret(e.target.value);
+      if (e.target.dataset && e.target.dataset.dfilter) { devFiltre[e.target.dataset.dfilter] = e.target.value; route(); return; }
+      if (e.target.id === 'a-type') { const n = document.getElementById('a-note'); if (n) n.textContent = ['casse', 'vol', 'perte'].includes(e.target.value) ? 'La casse, le vol et la perte ne sont pas couverts par la location. Déclarez-les sans attendre : nous vous indiquerons la marche à suivre (dépôt de plainte en cas de vol, prise en charge par votre assurance).' : ''; }
       const t = e.target;
       if (t.dataset.devis) { api('/admin/devis/' + t.dataset.devis, { method: 'PATCH', body: JSON.stringify({ statut: t.value }) }).then(() => toast('Statut enregistré')).catch(err => toast(esc(err.message))); return; }
       if (t.id === 'importFile' && t.files[0]) { t.files[0].text().then(txt => api('/admin/import', { method: 'POST', body: txt })).then(r => { toast(`Import terminé : ${r.clients} client(s), ${r.appareils} appareil(s), ${r.factures} facture(s)`); refreshCompte(); }).catch(err => toast(esc(err.message || 'Fichier invalide'))); return; }
@@ -551,7 +598,7 @@
         e.preventDefault(); const msg = document.getElementById('a-msg').value.trim(); const er = document.getElementById('a-err');
         if (!msg) { er.hidden = false; er.textContent = 'Ajoutez un message.'; return; }
         const b = document.getElementById('a-send'); b.disabled = true; b.textContent = 'Envoi…';
-        try { await api('/demandes', { method: 'POST', body: JSON.stringify({ client_id: myKey(), type: document.getElementById('a-type').value, appareil_id: document.getElementById('a-dev').value || null, message: msg }) }); closeAReq(); toast('Demande envoyée à Riingo'); refreshCompte(); }
+        try { await api('/demandes', { method: 'POST', body: JSON.stringify({ client_id: myKey(), type: document.getElementById('a-type').value, appareil_id: document.getElementById('a-dev').value || null, message: msg, urgence: document.getElementById('a-urg').value }) }); closeAReq(); toast('Demande envoyée à Riingo'); refreshCompte(); }
         catch (err) { er.hidden = false; er.textContent = err.message; b.disabled = false; b.textContent = 'Envoyer'; }
         return;
       }
@@ -563,7 +610,7 @@
       fields.forEach(([k, , , req]) => {
         const v = form[k] || '';
         if (req && !v) bad.push(k);
-        else if (k === 'siret' && v && v.replace(/\s/g, '').length !== 14) bad.push(k);
+        else if (k === 'siret' && v && !siretValide(v)) bad.push(k);
         else if (k === 'email' && v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) bad.push(k);
       });
       document.querySelectorAll('.field').forEach(fd => fd.classList.toggle('invalid', bad.includes(fd.dataset.k)));
@@ -590,6 +637,8 @@
       const e = SITE.entreprise;
       document.getElementById('legalLine').textContent = `© ${new Date().getFullYear()} ${e.denomination} · ${e.forme_juridique} · ${e.rcs} · Loyers exprimés hors taxes`;
       document.querySelectorAll('.acct-btn').forEach(b => b.hidden = !compteActif());
+      const fc = document.getElementById('footContact'), en = SITE.entreprise;
+      if (fc && !fc.dataset.ok) { fc.dataset.ok = 1; fc.innerHTML = `<a href="mailto:${esc(en.email)}">${esc(en.email)}</a>${en.telephone ? `<br><a href="tel:${esc(en.telephone.replace(/\s/g, ''))}">${esc(en.telephone)}</a>` : ''}`; }
       bind(); updateCount();
       const jm = /[?&]jeton=([^&]+)/.exec(location.hash);
       if (jm && compteActif()) {

@@ -88,6 +88,7 @@ async function migrate() {
       statut text not null default 'nouvelle',
       cree_le timestamptz not null default now()
     );
+    alter table demandes add column if not exists urgence text not null default 'normale';
     create table if not exists devis (
       id serial primary key,
       donnees jsonb not null,
@@ -154,9 +155,9 @@ async function espaceClient(clientId) {
   const iso = v => (v instanceof Date ? v.toISOString().slice(0, 10) : v);
   return {
     client: { id: k.id, nom: k.nom, contact_nom: k.contact_nom, contact_email: k.contact_email, contrat_debut: iso(k.contrat_debut), contrat_fin: iso(k.contrat_fin), contrat_statut: k.contrat_statut },
-    appareils: a.rows.map(x => ({ id: x.id, designation: x.designation, categorie: x.categorie, etat: x.etat, utilisateur: x.utilisateur, num_serie: x.num_serie, debut: x.debut, loyer_net_ht: num(x.loyer_net_ht), offert: x.offert })),
+    appareils: a.rows.map(x => ({ id: x.id, designation: x.designation, categorie: x.categorie, etat: x.etat, utilisateur: x.utilisateur, num_serie: x.num_serie, debut: x.debut, fin: x.fin, loyer_net_ht: num(x.loyer_net_ht), offert: x.offert })),
     factures: f.rows.map(x => ({ numero: x.numero, periode: x.periode, date_emission: iso(x.date_emission), total_ht: num(x.total_ht), total_ttc: num(x.total_ttc) })),
-    demandes: d.rows.map(x => ({ id: x.id, type: x.type, appareil_id: x.appareil_id, message: x.message, statut: x.statut, cree_le: x.cree_le, email: x.email }))
+    demandes: d.rows.map(x => ({ id: x.id, type: x.type, urgence: x.urgence, appareil_id: x.appareil_id, message: x.message, statut: x.statut, cree_le: x.cree_le, email: x.email }))
   };
 }
 
@@ -262,14 +263,15 @@ app.get('/espace', auth, wrap(async (req, res) => {
 // 4. Nouvelle demande d'un client (panne, ajout, renouvellement, autre)
 app.post('/demandes', auth, limit(20, 60 * 60 * 1000), wrap(async (req, res) => {
   const { client_id, type, appareil_id, message } = req.body || {};
+  const urgence = req.body && req.body.urgence === 'urgente' ? 'urgente' : 'normale';
   const ok = req.admin || (await q('select 1 from acces where email=$1 and client_id=$2', [req.email, client_id])).rowCount;
   if (!ok) return res.status(403).json({ erreur: 'Accès refusé.' });
-  if (!['panne', 'ajout', 'renouvellement', 'autre'].includes(type) || !String(message || '').trim()) return res.status(400).json({ erreur: 'Demande incomplète.' });
-  const r = await q('insert into demandes(client_id,email,type,appareil_id,message) values($1,$2,$3,$4,$5) returning *', [client_id, req.email, type, appareil_id || null, String(message).trim().slice(0, 4000)]);
+  if (!['panne', 'casse', 'vol', 'perte', 'ajout', 'renouvellement', 'restitution', 'autre'].includes(type) || !String(message || '').trim()) return res.status(400).json({ erreur: 'Demande incomplète.' });
+  const r = await q('insert into demandes(client_id,email,type,appareil_id,message,urgence) values($1,$2,$3,$4,$5,$6) returning *', [client_id, req.email, type, appareil_id || null, String(message).trim().slice(0, 4000), urgence]);
   const c = (await q('select nom from clients where id=$1', [client_id])).rows[0];
   const dev = appareil_id ? (await q('select designation, utilisateur from appareils where id=$1', [appareil_id])).rows[0] : null;
   for (const a of admins) {
-    await sendMail(a, `Nouvelle demande (${type}) — ${c ? c.nom : client_id}`,
+    await sendMail(a, `${urgence === 'urgente' ? '[URGENT] ' : ''}Nouvelle demande (${type}) — ${c ? c.nom : client_id}`,
       mailFrame(`<p><b>${escH(c ? c.nom : client_id)}</b> · ${escH(req.email)}</p><p>Type : ${escH(type)}${dev ? `<br>Appareil : ${escH(dev.designation)} (${escH(dev.utilisateur || '')})` : ''}</p><p style="white-space:pre-wrap">${escH(message)}</p><p><a href="${FRONT_URL}/#compte">Ouvrir l'administration</a></p>`),
       `${c ? c.nom : client_id} · ${req.email}\nType : ${type}\n${message}`);
   }

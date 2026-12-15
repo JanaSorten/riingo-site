@@ -114,6 +114,18 @@
       "reponse": "Une résiliation anticipée est possible dans les conditions prévues au contrat. Nous vous les présentons avant toute signature."
     },
     {
+      "question": "Quels justificatifs faut-il fournir ?",
+      "reponse": "Avant la signature : le SIRET de votre entreprise (ou un extrait Kbis / avis de situation INSEE), une pièce d'identité du représentant légal et un RIB pour le mandat de prélèvement SEPA. Une entreprise en cours de création peut demander un devis ; le contrat est signé une fois l'immatriculation faite."
+    },
+    {
+      "question": "Quels sont les délais de livraison ?",
+      "reponse": "Le délai dépend des modèles choisis et de leur disponibilité chez nos fournisseurs. Il est indiqué dans votre devis et confirmé à la commande. La livraison a lieu après signature du contrat et mise en place du prélèvement."
+    },
+    {
+      "question": "Comment se passe la restitution du matériel ?",
+      "reponse": "En fin de contrat, ou lors du départ d'un collaborateur, vous nous prévenez depuis votre espace client ou par email. Vous restituez l'appareil avec ses accessoires (chargeur, câble). Nous le contrôlons et effaçons ses données. Les dommages au-delà de l'usure normale sont traités selon les conditions du contrat."
+    },
+    {
       "question": "Ma demande de devis m'engage-t-elle ?",
       "reponse": "Non. Elle permet à Riingo d'étudier votre besoin et de vous adresser une proposition. La location ne commence qu'après validation de votre dossier et signature du contrat."
     }
