@@ -367,3 +367,9 @@ button:disabled{opacity:.6;cursor:wait}
 .panel-head{flex-wrap:wrap;gap:12px}
 .panel-head .row-wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .panel-head .row-wrap select{width:auto;max-width:220px;padding:7px 12px}
+
+.pack-vis{position:relative;margin:-24px -24px 4px;aspect-ratio:16/9;overflow:hidden;border-radius:18px 18px 0 0;background:var(--pine)}.pack-vis img{width:100%;height:100%;object-fit:cover}
+.card .vis,.pp .vis{overflow:hidden}
+.card .vis img,.pp .vis img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pack-vis{aspect-ratio:4/3}
+.card .vis .badge{z-index:1}

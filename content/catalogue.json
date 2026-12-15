@@ -50,9 +50,10 @@
       ],
       "usage": "Smartphone pro haut de gamme, photo et visio",
       "prix_mensuel_ht": 44.9,
-      "image": null,
+      "image": "assets/visuels/iphone-17.svg",
       "icone": "phone",
-      "statut": "valide"
+      "statut": "valide",
+      "image_type": "illustration"
     },
     {
       "id": "iphone-17e",
@@ -81,9 +82,10 @@
       ],
       "usage": "Ligne pro récente, au meilleur rapport prix et durée de vie",
       "prix_mensuel_ht": null,
-      "image": null,
+      "image": "assets/visuels/iphone-17e.svg",
       "icone": "phone",
-      "statut": "a_valider"
+      "statut": "a_valider",
+      "image_type": "illustration"
     },
     {
       "id": "iphone-16-reconditionne",
@@ -112,9 +114,10 @@
       ],
       "usage": "iPhone récent à loyer réduit, appareil contrôlé et remis en état",
       "prix_mensuel_ht": null,
-      "image": null,
+      "image": "assets/visuels/iphone-16-reconditionne.svg",
       "icone": "phone",
-      "statut": "a_valider"
+      "statut": "a_valider",
+      "image_type": "illustration"
     },
     {
       "id": "galaxy-a57",
@@ -139,9 +142,10 @@
       ],
       "usage": "Alternative Android pour les équipes qui n'utilisent pas iOS",
       "prix_mensuel_ht": null,
-      "image": null,
+      "image": "assets/visuels/galaxy-a57.svg",
       "icone": "phone",
-      "statut": "a_valider"
+      "statut": "a_valider",
+      "image_type": "illustration"
     },
     {
       "id": "macbook-air-13-m5",
@@ -174,9 +178,10 @@
       ],
       "usage": "Bureautique, visio et déplacements",
       "prix_mensuel_ht": null,
-      "image": null,
+      "image": "assets/visuels/macbook-air-13-m5.svg",
       "icone": "laptop",
-      "statut": "a_valider"
+      "statut": "a_valider",
+      "image_type": "illustration"
     },
     {
       "id": "thinkpad-e14-gen7",
@@ -209,9 +214,10 @@
       ],
       "usage": "PC bureautique pour les équipes sous Windows",
       "prix_mensuel_ht": null,
-      "image": null,
+      "image": "assets/visuels/thinkpad-e14-gen7.svg",
       "icone": "laptop",
-      "statut": "a_valider"
+      "statut": "a_valider",
+      "image_type": "illustration"
     },
     {
       "id": "macbook-pro-14-m5-pro",
@@ -244,9 +250,10 @@
       ],
       "usage": "Création, développement, calcul et modélisation",
       "prix_mensuel_ht": null,
-      "image": null,
+      "image": "assets/visuels/macbook-pro-14-m5-pro.svg",
       "icone": "laptop",
-      "statut": "a_valider"
+      "statut": "a_valider",
+      "image_type": "illustration"
     },
     {
       "id": "ipad-11",
@@ -275,9 +282,10 @@
       ],
       "usage": "Terrain, présentation client, signature et consultation de plans",
       "prix_mensuel_ht": null,
-      "image": null,
+      "image": "assets/visuels/ipad-11.svg",
       "icone": "tablet",
-      "statut": "a_valider"
+      "statut": "a_valider",
+      "image_type": "illustration"
     },
     {
       "id": "dell-p2425h",
@@ -298,9 +306,10 @@
       ],
       "usage": "Second écran de bureau",
       "prix_mensuel_ht": null,
-      "image": null,
+      "image": "assets/visuels/dell-p2425h.svg",
       "icone": "screen",
-      "statut": "a_valider"
+      "statut": "a_valider",
+      "image_type": "illustration"
     },
     {
       "id": "dell-p2725h",
@@ -321,9 +330,10 @@
       ],
       "usage": "Grand écran pour poste fixe",
       "prix_mensuel_ht": null,
-      "image": null,
+      "image": "assets/visuels/dell-p2725h.svg",
       "icone": "screen",
-      "statut": "a_valider"
+      "statut": "a_valider",
+      "image_type": "illustration"
     },
     {
       "id": "dell-ud22",
@@ -344,9 +354,10 @@
       ],
       "usage": "Brancher écran, clavier et réseau en un seul câble",
       "prix_mensuel_ht": null,
-      "image": null,
+      "image": "assets/visuels/dell-ud22.svg",
       "icone": "dock",
-      "statut": "a_valider"
+      "statut": "a_valider",
+      "image_type": "illustration"
     },
     {
       "id": "logitech-mx-keys-s-combo",
@@ -367,9 +378,10 @@
       ],
       "usage": "Ensemble clavier et souris pour poste de bureau",
       "prix_mensuel_ht": null,
-      "image": null,
+      "image": "assets/visuels/logitech-mx-keys-s-combo.svg",
       "icone": "keyboard",
-      "statut": "a_valider"
+      "statut": "a_valider",
+      "image_type": "illustration"
     },
     {
       "id": "jabra-evolve2-55",
@@ -390,9 +402,10 @@
       ],
       "usage": "Casque pour la visio et les appels",
       "prix_mensuel_ht": null,
-      "image": null,
+      "image": "assets/visuels/jabra-evolve2-55.svg",
       "icone": "headset",
-      "statut": "a_valider"
+      "statut": "a_valider",
+      "image_type": "illustration"
     }
   ],
   "packs": [
@@ -414,7 +427,8 @@
           "quantite": 1
         }
       ],
-      "mis_en_avant": true
+      "mis_en_avant": true,
+      "image": "assets/visuels/pack-nomade.svg"
     },
     {
       "id": "bureau-pc",
@@ -438,7 +452,8 @@
           "quantite": 1
         }
       ],
-      "mis_en_avant": false
+      "mis_en_avant": false,
+      "image": "assets/visuels/pack-bureau-pc.svg"
     },
     {
       "id": "terrain",
@@ -454,7 +469,8 @@
           "quantite": 1
         }
       ],
-      "mis_en_avant": false
+      "mis_en_avant": false,
+      "image": "assets/visuels/pack-terrain.svg"
     },
     {
       "id": "createur",
@@ -474,7 +490,8 @@
           "quantite": 1
         }
       ],
-      "mis_en_avant": false
+      "mis_en_avant": false,
+      "image": "assets/visuels/pack-createur.svg"
     }
   ]
 }

@@ -32,7 +32,7 @@
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
   };
   const visual = (p, cls) => p.image
-    ? `<img src="${esc(p.image)}" alt="${esc(fullName(p))}" loading="lazy">`
+    ? `<img src="${esc(p.image)}" alt="${esc(fullName(p))}" loading="lazy">${p.image_type === 'illustration' ? '<span class="ph-note">Illustration</span>' : ''}`
     : `${ICON[p.icone] || ICON.laptop}<span class="ph-note">Visuel à venir</span>`;
 
   /* ---------- Panier de devis ---------- */
@@ -80,6 +80,7 @@
     const priced = items.every(([p]) => hasPrice(p));
     const tot = items.reduce((s, [p, q]) => s + (p.prix_mensuel_ht || 0) * q, 0);
     return `<article class="pack ${k.mis_en_avant ? 'feat' : ''}">
+      ${k.image ? `<div class="pack-vis"><img src="${esc(k.image)}" alt="" loading="lazy"><span class="ph-note">Illustration</span></div>` : ''}
       <div><p class="eyebrow">${k.mis_en_avant ? 'Le plus demandé' : 'Pack'}</p><h3 class="mt8" style="font-size:1.4rem">${esc(k.nom)}</h3><p class="who mt8">${esc(k.pour)}</p></div>
       <ul>${items.map(([p, q]) => `<li><a class="pack-item" href="#produit-${p.id}">${q > 1 ? q + ' × ' : ''}${esc(fullName(p))}</a><span class="hint">${ETAT[p.etat]}</span></li>`).join('')}</ul>
       <div class="foot"><div>${priced ? priceHTML({ prix_mensuel_ht: tot }) : '<div class="price"><span class="amt">Sur devis</span></div>'}</div><button class="btn btn-primary btn-sm" data-pack="${k.id}">Ajouter ce pack</button></div>
@@ -114,7 +115,7 @@
         <h1 class="mt16">Équipez votre équipe, payez un loyer mensuel.</h1>
         <p class="lead">Smartphones, ordinateurs, tablettes, écrans et accessoires : Riingo vous loue le matériel dont votre équipe a besoin, avec un suivi en cas de panne et une fin de contrat simple.</p>
         <div class="hero-ctas"><a class="btn btn-primary" href="#devis">Demander un devis</a><a class="btn btn-secondary" href="#catalogue">Voir le catalogue</a></div>
-        <div class="proof"><span>Neuf ou reconditionné</span><span>Prélèvement SEPA mensuel</span><span>Devis sans engagement</span></div>
+        <div class="proof"><span>Neuf ou reconditionné</span><span>Prélèvement SEPA mensuel</span><span>Devis sous 48 h, sans engagement</span></div>
       </div>
       <div class="ticket" aria-label="Exemple de demande">
         <p class="eyebrow">Exemple de demande · Poste nomade</p>
@@ -336,7 +337,7 @@
       return `<div class="wrap"><div class="panel success" style="margin-block:56px 72px">
         <span class="ico">${ICON.check}</span>
         <h2>Plus qu'une étape : envoyez l'email</h2>
-        <p class="lead" style="text-align:center">Votre messagerie s'est ouverte avec votre demande déjà rédigée, adressée à ${esc(SITE.devis.email_destinataire)}. Il vous suffit de l'envoyer.</p>
+        <p class="lead" style="text-align:center">Votre messagerie s'est ouverte avec votre demande déjà rédigée, adressée à ${esc(SITE.devis.email_destinataire)}. Il vous suffit de l'envoyer : nous vous répondons sous 48 heures ouvrées.</p>
         <p class="hint" style="text-align:center">Rien ne s'est ouvert ? <a class="btn-link" href="${esc(mailHref)}">Réessayer</a>, ou copiez le texte ci-dessous et envoyez-le à ${esc(SITE.devis.email_destinataire)}.</p>
         <textarea class="mail-copy" id="mailCopy" readonly rows="10">${esc(mailText)}</textarea>
         <div class="row-wrap" style="justify-content:center"><button class="btn btn-secondary" data-mailcopy>Copier le texte</button><a class="btn btn-primary" href="#accueil">Retour à l'accueil</a></div>
@@ -374,7 +375,7 @@
         ${cart.map(c => { const p = byId(c.id); return p ? `<div class="sum-line"><span>${c.q} × ${esc(p.nom)} <span class="hint">${ETAT[p.etat].toLowerCase()}</span></span><span class="num">${hasPrice(p) ? fmt(p.prix_mensuel_ht * c.q) : 'sur devis'}</span></div>` : ''; }).join('') || '<p class="hint">Aucun appareil pour l\'instant.</p>'}
         <div class="tot"><span>Loyer mensuel HT</span><b>${cartPriced() ? fmt(cartTotal()) : 'Sur devis'}</b></div>
         <p class="hint">${esc(form.duree || SITE.devis.durees_proposees[0])} · ${esc(SITE.conditions.paiement.toLowerCase())}</p>
-        <ul class="incl-list" style="font-size:.9rem"><li><div>Demande gratuite et sans engagement</div></li><li><div>Étude de chaque dossier par Riingo</div></li><li><div>Réponse par email</div></li></ul>
+        <ul class="incl-list" style="font-size:.9rem"><li><div>Demande gratuite et sans engagement</div></li><li><div>Étude de chaque dossier par Riingo</div></li><li><div>Réponse par email sous 48 h ouvrées</div></li></ul>
       </aside>
     </div>`;
   };
