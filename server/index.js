@@ -194,7 +194,7 @@ const auth = (req, res, next) => {
 const adminOnly = (req, res, next) => (req.admin ? next() : res.status(403).json({ erreur: 'Accès réservé.' }));
 const wrap = fn => (req, res) => fn(req, res).catch(e => { console.error(e); res.status(500).json({ erreur: 'Erreur serveur.' }); });
 
-app.get('/', (req, res) => res.json({ service: 'riingo-api', ok: true }));
+app.get('/', (req, res) => res.json({ service: 'riingo-api', ok: true, version: '2026-12-15' }));
 app.get('/sante', wrap(async (req, res) => { await q('select 1'); res.json({ ok: true }); }));
 
 // 1. Demande de lien de connexion
